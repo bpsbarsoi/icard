@@ -311,13 +311,13 @@
 <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyQe-l4vSCnfD3R4RoLwC_HBBmAicM5Au5TXmacBYsaDVujxkeNlhii0UrKWDB6utfJ/exec";
 
-    // Optional: Code.gs badle bina Student Master sheet se saare students + Gender + Category lane ke liye
-    // Sheet ko "Anyone with the link - Viewer" rakhein aur niche SHEET_ID (aur zaroorat ho to STUDENT_SHEET_NAME) bharein
+    // Google Sheet se Gender aur Category direct padhne ke liye:
+    // Sheet ko "Anyone with the link - Viewer" rakhein aur niche SHEET_ID + STUDENT_SHEET_NAME bharein
     const SHEET_ID = "";
     const STUDENT_SHEET_NAME = "";
 
     let rawDashboardData = [];
-    let allStudentsMaster = [];
+    let sheetRowsData = [];
     let classListGlobal = [];
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -334,7 +334,7 @@
         fetchInitialData();
     });
 
-    async function fetchMasterStudentsFromSheet() {
+    async function fetchSheetGenderCategoryRows() {
         if (!SHEET_ID) return [];
 
         const sheetParam = STUDENT_SHEET_NAME
@@ -348,17 +348,18 @@
         if (!jsonMatch || !jsonMatch[1]) return [];
 
         const parsed = JSON.parse(jsonMatch[1]);
-        const cols = (parsed.table && parsed.table.cols) ? parsed.table.cols.map(c => String(c.label || "").trim().toLowerCase()) : [];
+        const cols = (parsed.table && parsed.table.cols)
+            ? parsed.table.cols.map(c => String(c.label || "").trim().toLowerCase())
+            : [];
         const rows = (parsed.table && parsed.table.rows) ? parsed.table.rows : [];
 
-        const nameIdx = cols.findIndex(h => h.includes("student") && h.includes("name") || h === "name");
+        const nameIdx = cols.findIndex(h => (h.includes("student") && h.includes("name")) || h === "name");
         const genderIdx = cols.findIndex(h => h.includes("gender") || h === "sex");
         const catIdx = cols.findIndex(h => h.includes("category") || h === "cat");
         const classIdx = cols.findIndex(h => h === "class" || h.includes("class"));
         const rollIdx = cols.findIndex(h => h.includes("roll"));
-        const idIdx = cols.findIndex(h => h.includes("id"));
 
-        const extracted = [];
+        const list = [];
         rows.forEach(r => {
             if (!r || !r.c) return;
             const getCell = idx => (idx >= 0 && r.c[idx] && r.c[idx].v != null) ? String(r.c[idx].v).trim() : "";
@@ -368,23 +369,60 @@
             const sCat = getCell(catIdx);
             const sClass = getCell(classIdx);
             const sRoll = getCell(rollIdx);
-            const sId = getCell(idIdx);
 
-            // Banner / header rows jaise "BARSOI PUBLIC SCHOOL" ya "Students' Name" ko skip karein
-            if (!sName || sName.toLowerCase().includes("student") && sName.toLowerCase().includes("name")) return;
-            if (!sGender && !sCat && !sClass) return;
+            if (!sName || (sName.toLowerCase().includes("student") && sName.toLowerCase().includes("name"))) return;
+            if (!sGender && !sCat) return;
 
-            extracted.push({
-                name: sName,
-                gender: sGender,
-                category: sCat,
-                className: sClass,
-                rollNo: sRoll,
-                studentId: sId
+            list.push({
+                name: sName.toLowerCase(),
+                gender: sGender.toLowerCase(),
+                category: sCat.toUpperCase(),
+                className: sClass.toLowerCase(),
+                rollNo: sRoll.toLowerCase()
             });
         });
 
-        return extracted;
+        return list;
+    }
+
+    function lookupGenderAndCategoryFromSheet(record) {
+        const rName = String(record.name || '').trim().toLowerCase();
+        const rClass = String(record.className || '').trim().toLowerCase();
+        const rRoll = String(record.rollNo || '').trim().toLowerCase();
+
+        // 1. Class + Name + Roll match
+        let matched = sheetRowsData.find(s =>
+            s.name === rName &&
+            (!s.className || !rClass || s.className === rClass) &&
+            (!s.rollNo || !rRoll || s.rollNo === rRoll)
+        );
+
+        // 2. Name + Class match
+        if (!matched) {
+            matched = sheetRowsData.find(s =>
+                s.name === rName &&
+                (!s.className || !rClass || s.className === rClass)
+            );
+        }
+
+        // 3. Name match
+        if (!matched) {
+            matched = sheetRowsData.find(s => s.name === rName);
+        }
+
+        const rawGender = String(record.gender || record.Gender || (matched ? matched.gender : '')).trim().toLowerCase();
+        const rawCat = String(record.category || record.Category || (matched ? matched.category : '')).trim().toUpperCase();
+
+        let genderType = '';
+        if (rawGender === 'male' || rawGender === 'm' || rawGender === 'boy') genderType = 'boy';
+        else if (rawGender === 'female' || rawGender === 'f' || rawGender === 'girl') genderType = 'girl';
+
+        let catType = '';
+        if (rawCat === 'GEN' || rawCat === 'GENERAL') catType = 'gen';
+        else if (rawCat === 'BC' || rawCat === 'BC-II' || rawCat === 'BC2') catType = 'bc';
+        else if (rawCat === 'EBC' || rawCat === 'BC-I' || rawCat === 'BC1') catType = 'ebc';
+
+        return { genderType, catType };
     }
 
     function fetchInitialData() {
@@ -400,29 +438,17 @@
             .then(async data => {
                 if (data && data.records) {
                     rawDashboardData = data.records;
+                    classListGlobal = data.classList || [];
 
-                    let sheetStudents = [];
                     try {
-                        sheetStudents = await fetchMasterStudentsFromSheet();
+                        sheetRowsData = await fetchSheetGenderCategoryRows();
                     } catch (e) {
-                        sheetStudents = [];
+                        sheetRowsData = [];
                     }
 
-                    const fromServerStudents = Array.isArray(data.students) ? data.students : [];
-                    allStudentsMaster = sheetStudents.length > 0 ? sheetStudents : fromServerStudents;
-
-                    const classSet = new Set(data.classList || []);
-                    rawDashboardData.forEach(r => { if (r.className) classSet.add(String(r.className).trim()); });
-                    allStudentsMaster.forEach(s => { if (s.className) classSet.add(String(s.className).trim()); });
-                    classListGlobal = Array.from(classSet);
-
                     populateClassDropdowns();
-
-                    const totalCountShown = allStudentsMaster.length > 0
-                        ? allStudentsMaster.length
-                        : (data.totalStudentsCount || 0);
-
-                    document.getElementById('dashTotalStudents').innerText = totalCountShown;
+                    
+                    document.getElementById('dashTotalStudents').innerText = data.totalStudentsCount || 0;
                     document.getElementById('dashActiveClasses').innerText = classListGlobal.length;
 
                     applyDashboardFilter();
@@ -503,26 +529,20 @@
             }
         });
 
-        // Master student list se sabhi students ko ginna (attendance sheet ki entry ke bina bhi)
-        const sourceStudents = allStudentsMaster.length > 0 ? allStudentsMaster : rawDashboardData;
-        const seenInSummary = new Set();
-
-        sourceStudents.forEach(st => {
-            const cName = String(st.className || (allStudentsMaster.length > 0 && classListGlobal.length === 1 ? classListGlobal[0] : 'Unknown')).trim();
+        const seenStudents = new Set();
+        rawDashboardData.forEach(r => {
+            const cName = String(r.className || 'Unknown').trim();
             if (clsFilter && cName.toLowerCase() !== clsFilter) return;
 
-            const matchSearch = !search ||
-                String(st.name || '').toLowerCase().includes(search) ||
-                String(st.studentId || '').toLowerCase().includes(search) ||
-                String(st.rollNo || '').toLowerCase().includes(search);
+            const matchSearch = !search || 
+                String(r.name).toLowerCase().includes(search) || 
+                String(r.studentId).toLowerCase().includes(search) || 
+                String(r.rollNo).toLowerCase().includes(search);
             if (!matchSearch) return;
 
-            const uniqueId = allStudentsMaster.length > 0
-                ? `${cName.toLowerCase()}|${String(st.name || '').trim().toLowerCase()}|${String(st.rollNo || '').trim().toLowerCase()}|${String(st.studentId || '').trim().toLowerCase()}`
-                : getStudentUniqueKey(st);
-
-            if (seenInSummary.has(uniqueId)) return;
-            seenInSummary.add(uniqueId);
+            const key = getStudentUniqueKey(r);
+            if (seenStudents.has(key)) return;
+            seenStudents.add(key);
 
             if (!classSummary[cName]) {
                 classSummary[cName] = { total: 0, boys: 0, girls: 0, gen: 0, bc: 0, ebc: 0 };
@@ -530,21 +550,13 @@
 
             classSummary[cName].total++;
 
-            const g = String(st.gender || st.Gender || '').trim().toLowerCase();
-            if (g === 'male' || g === 'm' || g === 'boy' || g === 'boys') {
-                classSummary[cName].boys++;
-            } else if (g === 'female' || g === 'f' || g === 'girl' || g === 'girls') {
-                classSummary[cName].girls++;
-            }
+            const { genderType, catType } = lookupGenderAndCategoryFromSheet(r);
+            if (genderType === 'boy') classSummary[cName].boys++;
+            else if (genderType === 'girl') classSummary[cName].girls++;
 
-            const cat = String(st.category || st.Category || '').trim().toUpperCase();
-            if (cat === 'GEN' || cat === 'GENERAL') {
-                classSummary[cName].gen++;
-            } else if (cat === 'BC' || cat === 'BC-II' || cat === 'BC2') {
-                classSummary[cName].bc++;
-            } else if (cat === 'EBC' || cat === 'BC-I' || cat === 'BC1') {
-                classSummary[cName].ebc++;
-            }
+            if (catType === 'gen') classSummary[cName].gen++;
+            else if (catType === 'bc') classSummary[cName].bc++;
+            else if (catType === 'ebc') classSummary[cName].ebc++;
         });
 
         const tbody = document.getElementById('dashTableBody');
