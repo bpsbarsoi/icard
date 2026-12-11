@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attendance Portal - Barsoi Public School</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<style>
+    body {
+        background-color: #f0f4f8;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    .header-banner {
+        background: linear-gradient(135deg, #0f5132, #198754);
+        color: white;
+        padding: 20px;
+        border-radius: 0 0 15px 15px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .nav-tabs .nav-link {
+        color: #0f5132;
+        font-weight: bold;
+        border-radius: 8px 8px 0 0;
+    }
+    .nav-tabs .nav-link.active {
+        background-color: #198754;
+        color: white !important;
+    }
+    .card-box {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        margin-top: 15px;
+    }
+    .stat-card {
+        border-radius: 10px;
+        color: white;
+        padding: 15px;
+        text-align: center;
+        font-weight: bold;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    .status-p { color: #198754; font-weight: bold; }
+    .status-a { color: #dc3545; font-weight: bold; }
+    .status-off { 
+        color: #664d03; 
+        background: #ffecb5; 
+        font-weight: bold; 
+        padding: 2px 6px; 
+        border-radius: 4px; 
+        font-size: 11px;
+    }
+</style>
+</head>
+<body>
+
+<div class="header-banner text-center mb-3">
+    <h2><i class="fa-solid fa-graduation-cap me-2"></i>Barsoi Public School</h2>
+    <p class="mb-0 opacity-75">Attendance Management & Tracking Portal</p>
+</div>
+
+<div class="container-fluid px-4 mb-5">
+    <!-- Navigation Tabs -->
+    <ul class="nav nav-tabs justify-content-center" id="attendanceTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="dashboard-tab" data-bs-toggle="tab" data-bs-target="#dashboard-sec" type="button"><i class="fa-solid fa-chart-line me-1"></i> Dashboard</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="daily-tab" data-bs-toggle="tab" data-bs-target="#daily-sec" type="button"><i class="fa-solid fa-calendar-day me-1"></i> Daily Report</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="monthly-tab" data-bs-toggle="tab" data-bs-target="#monthly-sec" type="button"><i class="fa-solid fa-calendar-days me-1"></i> Monthly Report</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="register-tab" data-bs-toggle="tab" data-bs-target="#register-sec" type="button"><i class="fa-solid fa-book me-1"></i> Attendance Register</button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="attendanceTabsContent">
+        
+        <!-- 1. DASHBOARD SECTION -->
+        <div class="tab-pane fade show active" id="dashboard-sec">
+            <div class="card-box">
+                <div class="row g-3 align-items-end mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold text-success"><i class="fa-solid fa-layer-group me-1"></i> Class</label>
+                        <select id="dashClassFilter" class="form-select" onchange="applyDashboardFilter()">
+                            <option value="">All Classes</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold text-success"><i class="fa-regular fa-calendar me-1"></i> Date</label>
+                        <input type="date" id="dashDateFilter" class="form-control" onchange="applyDashboardFilter()">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold text-success"><i class="fa-solid fa-magnifying-glass me-1"></i> Search Student</label>
+                        <input type="text" id="dashSearchInput" class="form-control" placeholder="Search by name, ID or roll..." onkeyup="applyDashboardFilter()">
+                    </div>
+                </div>
+
+                <!-- Stats Boxes -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="stat-card" style="background: linear-gradient(135deg, #0d6efd, #0b5ed7);">
+                            <h6 class="text-uppercase mb-1 small opacity-75">Total No of Students</h6>
+                            <h3 id="dashTotalStudents" class="mb-0 fw-bold">0</h3>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stat-card" style="background: linear-gradient(135deg, #198754, #0f5132);">
+                            <h6 class="text-uppercase mb-1 small opacity-75">Total Attendance</h6>
+                            <h3 id="dashTotalCount" class="mb-0 fw-bold">0</h3>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stat-card" style="background: linear-gradient(135deg, #ffc107, #d97706); color: #000 !important;">
+                            <h6 class="text-uppercase mb-1 small opacity-75">Active Classes</h6>
+                            <h3 id="dashActiveClasses" class="mb-0 fw-bold">0</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Class-wise Student Summary Table -->
+                <h6 class="fw-bold text-success mb-2"><i class="fa-solid fa-users me-2"></i>Class-wise Student Summary</h6>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover align-middle text-center">
+                        <thead class="table-dark">
+                            <tr>
+                                <th rowspan="2" class="align-middle">Class</th>
+                                <th rowspan="2" class="align-middle">Total Students</th>
+                                <th rowspan="2" class="align-middle">Total Boys</th>
+                                <th rowspan="2" class="align-middle">Total Girls</th>
+                                <th colspan="3" class="bg-success">Total Category</th>
+                            </tr>
+                            <tr>
+                                <th class="bg-secondary text-white">Gen</th>
+                                <th class="bg-secondary text-white">BC</th>
+                                <th class="bg-secondary text-white">EBC</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dashTableBody">
+                            <tr><td colspan="7" class="text-center py-4 text-muted">Loading class summary...</td></tr>
+                        </tbody>
+                        <tfoot id="dashTableFoot" class="table-secondary fw-bold"></tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. DAILY REPORT SECTION -->
+        <div class="tab-pane fade" id="daily-sec">
+            <div class="card-box">
+                <h5 class="fw-bold text-success mb-3"><i class="fa-solid fa-calendar-day me-2"></i>Daily Attendance Tracking</h5>
+                <div class="row g-3 align-items-end mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Select Class</label>
+                        <select id="dailyClassList" class="form-select">
+                            <option value="">Select Class</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Select Date</label>
+                        <input type="date" id="dailyDatePicker" class="form-control">
+                    </div>
+                    <div class="col-md-4">
+                        <button class="btn btn-success w-100 fw-bold" onclick="generateDailyReport()"><i class="fa-solid fa-file-invoice me-1"></i> Generate Report</button>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <div class="stat-card bg-primary">Total Students: <span id="dailyTotalCount">0</span></div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stat-card bg-success">Present Count: <span id="dailyPresentCount">0</span></div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stat-card bg-danger">Absent Count: <span id="dailyAbsentCount">0</span></div>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Student Name</th>
+                                <th>Roll No</th>
+                                <th>Class</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dailyReportTableBody">
+                            <tr><td colspan="5" class="text-center text-muted">Select Class and Date then click 'Generate Report'.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. MONTHLY REPORT SECTION -->
+        <div class="tab-pane fade" id="monthly-sec">
+            <div class="card-box">
+                <h5 class="fw-bold text-success mb-3"><i class="fa-solid fa-calendar-days me-2"></i>Monthly Attendance Report</h5>
+                <div class="row g-3 align-items-end mb-3">
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">1. Select Class</label>
+                        <select id="monthlyClassList" class="form-select" onchange="loadMonthlyStudents()">
+                            <option value="">Select Class</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">2. Select Student</label>
+                        <select id="monthlyStudentList" class="form-select">
+                            <option value="">Select Class First</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">3. Select Month</label>
+                        <input type="month" id="monthlyPicker" class="form-control">
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-success w-100 fw-bold" onclick="generateMonthlyReport()"><i class="fa-solid fa-magnifying-glass me-1"></i> Show Report</button>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4" id="monthlyStatsRow" style="display: none;">
+                    <div class="col-md-4">
+                        <div class="stat-card" style="background: linear-gradient(135deg, #0d6efd, #0b5ed7);">
+                            <h6 class="text-uppercase mb-1 small opacity-75">Total Days</h6>
+                            <h3 id="monthlyTotalDays" class="mb-0 fw-bold">0</h3>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stat-card" style="background: linear-gradient(135deg, #198754, #0f5132);">
+                            <h6 class="text-uppercase mb-1 small opacity-75">Total Present</h6>
+                            <h3 id="monthlyPresentCount" class="mb-0 fw-bold">0</h3>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stat-card" style="background: linear-gradient(135deg, #dc3545, #b02a37);">
+                            <h6 class="text-uppercase mb-1 small opacity-75">Total Absent</h6>
+                            <h3 id="monthlyAbsentCount" class="mb-0 fw-bold">0</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Date</th>
+                                <th>Day</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="monthlyReportTableBody">
+                            <tr><td colspan="3" class="text-center text-muted">Select Class, Student and Month then click 'Show Report'.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. ATTENDANCE REGISTER SECTION -->
+        <div class="tab-pane fade" id="register-sec">
+            <div class="card-box">
+                <h5 class="fw-bold text-success mb-3"><i class="fa-solid fa-book me-2"></i>Attendance Register</h5>
+                <div class="row g-3 align-items-end mb-3">
+                    <div class="col-md-5">
+                        <label class="form-label fw-bold">Select Class</label>
+                        <select id="registerClassList" class="form-select">
+                            <option value="">Select Class</option>
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label fw-bold">Select Month</label>
+                        <input type="month" id="registerMonthPicker" class="form-control">
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-success w-100 fw-bold" onclick="generateAttendanceRegister()"><i class="fa-solid fa-file-lines me-1"></i> Report</button>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped table-hover align-middle text-center" style="font-size: 13px;">
+                        <thead class="table-dark" id="registerTableHead">
+                            <tr>
+                                <th class="align-middle">Roll No</th>
+                                <th class="align-middle">Student ID</th>
+                                <th class="align-middle">Class</th>
+                                <th class="align-middle">Student Name</th>
+                                <th class="text-muted">Select Class & Month</th>
+                            </tr>
+                        </thead>
+                        <tbody id="registerTableBody">
+                            <tr><td colspan="5" class="text-center text-muted py-4">Select Class and Month then click 'Report'.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyQe-l4vSCnfD3R4RoLwC_HBBmAicM5Au5TXmacBYsaDVujxkeNlhii0UrKWDB6utfJ/exec";
+
+    // Optional: Code.gs badle bina Student Master sheet se saare students + Gender + Category lane ke liye
+    // Sheet ko "Anyone with the link - Viewer" rakhein aur niche SHEET_ID (aur zaroorat ho to STUDENT_SHEET_NAME) bharein
+    const SHEET_ID = "";
+    const STUDENT_SHEET_NAME = "";
+
+    let rawDashboardData = [];
+    let allStudentsMaster = [];
+    let classListGlobal = [];
+
+    window.addEventListener('DOMContentLoaded', () => {
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+        
+        document.getElementById('dashDateFilter').value = `${yyyy}-${mm}-${dd}`;
+        document.getElementById('dailyDatePicker').value = `${yyyy}-${mm}-${dd}`;
+        document.getElementById('monthlyPicker').value = `${yyyy}-${mm}`;
+        document.getElementById('registerMonthPicker').value = `${yyyy}-${mm}`;
+
+        fetchInitialData();
+    });
+
+    async function fetchMasterStudentsFromSheet() {
+        if (!SHEET_ID) return [];
+
+        const sheetParam = STUDENT_SHEET_NAME
+            ? `&sheet=${encodeURIComponent(STUDENT_SHEET_NAME)}`
+            : "";
+        const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(SHEET_ID)}/gviz/tq?tqx=out:json${sheetParam}`;
+
+        const res = await fetch(url);
+        const text = await res.text();
+        const jsonMatch = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);?$/);
+        if (!jsonMatch || !jsonMatch[1]) return [];
+
+        const parsed = JSON.parse(jsonMatch[1]);
+        const cols = (parsed.table && parsed.table.cols) ? parsed.table.cols.map(c => String(c.label || "").trim().toLowerCase()) : [];
+        const rows = (parsed.table && parsed.table.rows) ? parsed.table.rows : [];
+
+        const nameIdx = cols.findIndex(h => h.includes("student") && h.includes("name") || h === "name");
+        const genderIdx = cols.findIndex(h => h.includes("gender") || h === "sex");
+        const catIdx = cols.findIndex(h => h.includes("category") || h === "cat");
+        const classIdx = cols.findIndex(h => h === "class" || h.includes("class"));
+        const rollIdx = cols.findIndex(h => h.includes("roll"));
+        const idIdx = cols.findIndex(h => h.includes("id"));
+
+        const extracted = [];
+        rows.forEach(r => {
+            if (!r || !r.c) return;
+            const getCell = idx => (idx >= 0 && r.c[idx] && r.c[idx].v != null) ? String(r.c[idx].v).trim() : "";
+
+            const sName = getCell(nameIdx);
+            const sGender = getCell(genderIdx);
+            const sCat = getCell(catIdx);
+            const sClass = getCell(classIdx);
+            const sRoll = getCell(rollIdx);
+            const sId = getCell(idIdx);
+
+            // Banner / header rows jaise "BARSOI PUBLIC SCHOOL" ya "Students' Name" ko skip karein
+            if (!sName || sName.toLowerCase().includes("student") && sName.toLowerCase().includes("name")) return;
+            if (!sGender && !sCat && !sClass) return;
+
+            extracted.push({
+                name: sName,
+                gender: sGender,
+                category: sCat,
+                className: sClass,
+                rollNo: sRoll,
+                studentId: sId
+            });
+        });
+
+        return extracted;
+    }
+
+    function fetchInitialData() {
+        Swal.fire({
+            title: 'Loading Data...',
+            text: 'Please wait while fetching records from server.',
+            allowOutsideClick: false,
+            didOpen: () => Swal.showLoading()
+        });
+
+        fetch(`${SCRIPT_URL}?action=getAttendanceDashboard`)
+            .then(res => res.json())
+            .then(async data => {
+                if (data && data.records) {
+                    rawDashboardData = data.records;
+
+                    let sheetStudents = [];
+                    try {
+                        sheetStudents = await fetchMasterStudentsFromSheet();
+                    } catch (e) {
+                        sheetStudents = [];
+                    }
+
+                    const fromServerStudents = Array.isArray(data.students) ? data.students : [];
+                    allStudentsMaster = sheetStudents.length > 0 ? sheetStudents : fromServerStudents;
+
+                    const classSet = new Set(data.classList || []);
+                    rawDashboardData.forEach(r => { if (r.className) classSet.add(String(r.className).trim()); });
+                    allStudentsMaster.forEach(s => { if (s.className) classSet.add(String(s.className).trim()); });
+                    classListGlobal = Array.from(classSet);
+
+                    populateClassDropdowns();
+
+                    const totalCountShown = allStudentsMaster.length > 0
+                        ? allStudentsMaster.length
+                        : (data.totalStudentsCount || 0);
+
+                    document.getElementById('dashTotalStudents').innerText = totalCountShown;
+                    document.getElementById('dashActiveClasses').innerText = classListGlobal.length;
+
+                    applyDashboardFilter();
+                    Swal.close();
+                } else {
+                    Swal.close();
+                    Swal.fire('Error', 'No attendance records found!', 'error');
+                }
+            })
+            .catch(() => {
+                Swal.close();
+                Swal.fire('Error', 'Failed to connect with server.', 'error');
+            });
+    }
+
+    function populateClassDropdowns() {
+        const dashSelect = document.getElementById('dashClassFilter');
+        const dailySelect = document.getElementById('dailyClassList');
+        const monthlySelect = document.getElementById('monthlyClassList');
+        const registerSelect = document.getElementById('registerClassList');
+
+        dashSelect.innerHTML = '<option value="">All Classes</option>';
+        dailySelect.innerHTML = '<option value="">Select Class</option>';
+        monthlySelect.innerHTML = '<option value="">Select Class</option>';
+        registerSelect.innerHTML = '<option value="">Select Class</option>';
+
+        classListGlobal.forEach(cls => {
+            dashSelect.innerHTML += `<option value="${cls}">${cls}</option>`;
+            dailySelect.innerHTML += `<option value="${cls}">${cls}</option>`;
+            monthlySelect.innerHTML += `<option value="${cls}">${cls}</option>`;
+            registerSelect.innerHTML += `<option value="${cls}">${cls}</option>`;
+        });
+    }
+
+    function getStudentUniqueKey(r) {
+        const clsPart = String(r.className || '').trim().toLowerCase();
+        const namePart = String(r.name || '').trim().toLowerCase();
+        const rollPart = String(r.rollNo || '').trim().toLowerCase();
+        const idPart = String(r.studentId || '').trim().toLowerCase();
+        return `${clsPart}|${namePart}|${rollPart}|${idPart}`;
+    }
+
+    function isSameStudentRecord(r, student) {
+        const sameName = String(r.name || '').trim().toLowerCase() === String(student.name || '').trim().toLowerCase();
+        const sameRoll = String(r.rollNo || '').trim().toLowerCase() === String(student.rollNo || '').trim().toLowerCase();
+        return sameName && sameRoll;
+    }
+
+    /* ---------------- 1. DASHBOARD LOGIC ---------------- */
+    function applyDashboardFilter() {
+        const clsFilter = document.getElementById('dashClassFilter').value.toLowerCase().trim();
+        const dateRaw = document.getElementById('dashDateFilter').value;
+        const search = document.getElementById('dashSearchInput').value.toLowerCase().trim();
+
+        let formattedDate = "";
+        if (dateRaw) {
+            const parts = dateRaw.split('-');
+            formattedDate = `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        const filteredAttendance = rawDashboardData.filter(r => {
+            const matchClass = !clsFilter || String(r.className).toLowerCase().trim() === clsFilter;
+            const matchDate = !formattedDate || String(r.date).trim() === formattedDate;
+            const matchSearch = !search || 
+                String(r.name).toLowerCase().includes(search) || 
+                String(r.studentId).toLowerCase().includes(search) || 
+                String(r.rollNo).toLowerCase().includes(search);
+
+            return matchClass && matchDate && matchSearch;
+        });
+
+        document.getElementById('dashTotalCount').innerText = filteredAttendance.length;
+
+        const classSummary = {};
+        classListGlobal.forEach(c => {
+            if (!clsFilter || c.toLowerCase().trim() === clsFilter) {
+                classSummary[c] = { total: 0, boys: 0, girls: 0, gen: 0, bc: 0, ebc: 0 };
+            }
+        });
+
+        // Master student list se sabhi students ko ginna (attendance sheet ki entry ke bina bhi)
+        const sourceStudents = allStudentsMaster.length > 0 ? allStudentsMaster : rawDashboardData;
+        const seenInSummary = new Set();
+
+        sourceStudents.forEach(st => {
+            const cName = String(st.className || (allStudentsMaster.length > 0 && classListGlobal.length === 1 ? classListGlobal[0] : 'Unknown')).trim();
+            if (clsFilter && cName.toLowerCase() !== clsFilter) return;
+
+            const matchSearch = !search ||
+                String(st.name || '').toLowerCase().includes(search) ||
+                String(st.studentId || '').toLowerCase().includes(search) ||
+                String(st.rollNo || '').toLowerCase().includes(search);
+            if (!matchSearch) return;
+
+            const uniqueId = allStudentsMaster.length > 0
+                ? `${cName.toLowerCase()}|${String(st.name || '').trim().toLowerCase()}|${String(st.rollNo || '').trim().toLowerCase()}|${String(st.studentId || '').trim().toLowerCase()}`
+                : getStudentUniqueKey(st);
+
+            if (seenInSummary.has(uniqueId)) return;
+            seenInSummary.add(uniqueId);
+
+            if (!classSummary[cName]) {
+                classSummary[cName] = { total: 0, boys: 0, girls: 0, gen: 0, bc: 0, ebc: 0 };
+            }
+
+            classSummary[cName].total++;
+
+            const g = String(st.gender || st.Gender || '').trim().toLowerCase();
+            if (g === 'male' || g === 'm' || g === 'boy' || g === 'boys') {
+                classSummary[cName].boys++;
+            } else if (g === 'female' || g === 'f' || g === 'girl' || g === 'girls') {
+                classSummary[cName].girls++;
+            }
+
+            const cat = String(st.category || st.Category || '').trim().toUpperCase();
+            if (cat === 'GEN' || cat === 'GENERAL') {
+                classSummary[cName].gen++;
+            } else if (cat === 'BC' || cat === 'BC-II' || cat === 'BC2') {
+                classSummary[cName].bc++;
+            } else if (cat === 'EBC' || cat === 'BC-I' || cat === 'BC1') {
+                classSummary[cName].ebc++;
+            }
+        });
+
+        const tbody = document.getElementById('dashTableBody');
+        const tfoot = document.getElementById('dashTableFoot');
+        const classKeys = Object.keys(classSummary);
+
+        if (classKeys.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" class="text-center py-3 text-muted">No records found.</td></tr>`;
+            tfoot.innerHTML = '';
+            return;
+        }
+
+        let html = '';
+        let grandTotal = 0, grandBoys = 0, grandGirls = 0, grandGen = 0, grandBc = 0, grandEbc = 0;
+
+        classKeys.forEach(clsName => {
+            const row = classSummary[clsName];
+            grandTotal += row.total;
+            grandBoys += row.boys;
+            grandGirls += row.girls;
+            grandGen += row.gen;
+            grandBc += row.bc;
+            grandEbc += row.ebc;
+
+            html += `
+                <tr>
+                    <td><span class="badge bg-success fs-6">${clsName}</span></td>
+                    <td class="fw-bold text-primary">${row.total}</td>
+                    <td class="fw-bold">${row.boys}</td>
+                    <td class="fw-bold">${row.girls}</td>
+                    <td>${row.gen}</td>
+                    <td>${row.bc}</td>
+                    <td>${row.ebc}</td>
+                </tr>
+            `;
+        });
+
+        tbody.innerHTML = html;
+        tfoot.innerHTML = `
+            <tr>
+                <td>Total</td>
+                <td class="text-primary">${grandTotal}</td>
+                <td>${grandBoys}</td>
+                <td>${grandGirls}</td>
+                <td>${grandGen}</td>
+                <td>${grandBc}</td>
+                <td>${grandEbc}</td>
+            </tr>
+        `;
+    }
+
+    /* ---------------- 2. DAILY REPORT LOGIC ---------------- */
+    function generateDailyReport() {
+        const cls = document.getElementById('dailyClassList').value.trim();
+        const dateRaw = document.getElementById('dailyDatePicker').value;
+
+        if (!cls) {
+            Swal.fire('Warning', 'Please select a Class!', 'warning');
+            return;
+        }
+        if (!dateRaw) {
+            Swal.fire('Warning', 'Please select a Date!', 'warning');
+            return;
+        }
+
+        const parts = dateRaw.split('-');
+        const year = parts[0];
+        const month = parts[1];
+        const day = parts[2];
+        const formattedDate = `${day}/${month}/${year}`;
+
+        const selectedDateObj = new Date(year, month - 1, day);
+        const isSunday = (selectedDateObj.getDay() === 0);
+
+        const classStudents = [];
+        const seenStudents = new Set();
+        rawDashboardData.forEach(r => {
+            if (String(r.className).toLowerCase().trim() === cls.toLowerCase()) {
+                const key = getStudentUniqueKey(r);
+                if (!seenStudents.has(key)) {
+                    seenStudents.add(key);
+                    classStudents.push({
+                        name: r.name,
+                        rollNo: r.rollNo,
+                        studentId: r.studentId,
+                        className: r.className
+                    });
+                }
+            }
+        });
+
+        classStudents.sort((a, b) => Number(a.rollNo) - Number(b.rollNo));
+
+        document.getElementById('dailyTotalCount').innerText = classStudents.length;
+
+        const tbody = document.getElementById('dailyReportTableBody');
+        if (classStudents.length === 0) {
+            document.getElementById('dailyPresentCount').innerText = 0;
+            document.getElementById('dailyAbsentCount').innerText = 0;
+            tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">No students found for selected class.</td></tr>`;
+            return;
+        }
+
+        let presentCount = 0;
+        let absentCount = 0;
+        let html = '';
+
+        classStudents.forEach(student => {
+            const record = rawDashboardData.find(r => {
+                return String(r.className).toLowerCase().trim() === cls.toLowerCase() &&
+                       isSameStudentRecord(r, student) &&
+                       String(r.date).trim() === formattedDate;
+            });
+
+            if (isSunday) {
+                html += `
+                    <tr>
+                        <td><b>${student.name}</b></td>
+                        <td>${student.rollNo}</td>
+                        <td>${student.className}</td>
+                        <td><span class="status-off">Week Off</span></td>
+                        <td>${formattedDate}</td>
+                    </tr>
+                `;
+            } else if (record && String(record.status).toLowerCase() === 'present') {
+                presentCount++;
+                html += `
+                    <tr>
+                        <td><b>${student.name}</b></td>
+                        <td>${student.rollNo}</td>
+                        <td>${student.className}</td>
+                        <td><span class="status-p">Present</span></td>
+                        <td>${formattedDate}</td>
+                    </tr>
+                `;
+            } else {
+                absentCount++;
+                html += `
+                    <tr>
+                        <td><b>${student.name}</b></td>
+                        <td>${student.rollNo}</td>
+                        <td>${student.className}</td>
+                        <td><span class="status-a">Absent</span></td>
+                        <td>${formattedDate}</td>
+                    </tr>
+                `;
+            }
+        });
+
+        document.getElementById('dailyPresentCount').innerText = presentCount;
+        document.getElementById('dailyAbsentCount').innerText = absentCount;
+        tbody.innerHTML = html;
+    }
+
+    /* ---------------- 3. MONTHLY REPORT LOGIC ---------------- */
+    function loadMonthlyStudents() {
+        const cls = document.getElementById('monthlyClassList').value.trim().toLowerCase();
+        const studentSelect = document.getElementById('monthlyStudentList');
+        studentSelect.innerHTML = '<option value="">Select Student</option>';
+
+        if (!cls) return;
+
+        const uniqueStudents = [];
+        const seen = new Set();
+
+        rawDashboardData.forEach(r => {
+            if (String(r.className).trim().toLowerCase() === cls) {
+                const key = getStudentUniqueKey(r);
+                if (!seen.has(key)) {
+                    seen.add(key);
+                    uniqueStudents.push({ name: r.name, roll: r.rollNo, id: r.studentId });
+                }
+            }
+        });
+
+        uniqueStudents.sort((a, b) => Number(a.roll) - Number(b.roll));
+
+        uniqueStudents.forEach(s => {
+            const val = JSON.stringify({ name: s.name, rollNo: s.roll });
+            studentSelect.innerHTML += `<option value='${val.replace(/'/g, "&#39;")}'>${s.name} (Roll: ${s.roll})</option>`;
+        });
+    }
+
+    function generateMonthlyReport() {
+        const cls = document.getElementById('monthlyClassList').value.trim();
+        const studentVal = document.getElementById('monthlyStudentList').value.trim();
+        const monthVal = document.getElementById('monthlyPicker').value;
+
+        if (!cls) {
+            Swal.fire('Warning', 'Please select a Class!', 'warning');
+            return;
+        }
+        if (!studentVal) {
+            Swal.fire('Warning', 'Please select a Student!', 'warning');
+            return;
+        }
+        if (!monthVal) {
+            Swal.fire('Warning', 'Please select a Month!', 'warning');
+            return;
+        }
+
+        let selectedStudent;
+        try {
+            selectedStudent = JSON.parse(studentVal);
+        } catch (e) {
+            selectedStudent = { name: studentVal, rollNo: '' };
+        }
+
+        const [year, month] = monthVal.split('-');
+        const tbody = document.getElementById('monthlyReportTableBody');
+        tbody.innerHTML = '';
+
+        const daysInMonth = new Date(year, month, 0).getDate();
+        const today = new Date();
+        today.setHours(0,0,0,0);
+
+        let totalDaysCount = 0;
+        let presentCount = 0;
+        let absentCount = 0;
+
+        for (let day = 1; day <= daysInMonth; day++) {
+            const d = new Date(year, month - 1, day);
+            const dayFormatted = String(day).padStart(2, '0');
+            const dateStr = `${dayFormatted}/${month}/${year}`;
+            const dayName = d.toLocaleDateString('en-US', { weekday: 'short' });
+
+            const record = rawDashboardData.find(r => {
+                const matchStudent = selectedStudent.rollNo !== ''
+                    ? isSameStudentRecord(r, selectedStudent)
+                    : String(r.name).trim().toLowerCase() === selectedStudent.name.toLowerCase();
+                return String(r.className).toLowerCase().trim() === cls.toLowerCase() &&
+                       matchStudent &&
+                       String(r.date).trim() === dateStr;
+            });
+
+            let tr = document.createElement('tr');
+
+            if (d > today) {
+                tr.innerHTML = `
+                    <td>${dateStr}</td>
+                    <td>${dayName}</td>
+                    <td class="text-muted">-</td>
+                `;
+            } else if (d.getDay() === 0) {
+                totalDaysCount++;
+                tr.innerHTML = `
+                    <td>${dateStr}</td>
+                    <td>${dayName}</td>
+                    <td><span class="status-off">Week Off</span></td>
+                `;
+            } else if (record) {
+                totalDaysCount++;
+                presentCount++;
+                tr.innerHTML = `
+                    <td>${dateStr}</td>
+                    <td>${dayName}</td>
+                    <td><span class="status-p">Present</span></td>
+                `;
+            } else {
+                totalDaysCount++;
+                absentCount++;
+                tr.innerHTML = `
+                    <td>${dateStr}</td>
+                    <td>${dayName}</td>
+                    <td><span class="status-a">Absent</span></td>
+                `;
+            }
+            tbody.appendChild(tr);
+        }
+
+        document.getElementById('monthlyStatsRow').style.display = 'flex';
+        document.getElementById('monthlyTotalDays').innerText = totalDaysCount;
+        document.getElementById('monthlyPresentCount').innerText = presentCount;
+        document.getElementById('monthlyAbsentCount').innerText = absentCount;
+    }
+
+    /* ---------------- 4. ATTENDANCE REGISTER LOGIC ---------------- */
+    function generateAttendanceRegister() {
+        const cls = document.getElementById('registerClassList').value.trim();
+        const monthVal = document.getElementById('registerMonthPicker').value;
+
+        if (!cls) {
+            Swal.fire('Warning', 'Please select a Class!', 'warning');
+            return;
+        }
+        if (!monthVal) {
+            Swal.fire('Warning', 'Please select a Month!', 'warning');
+            return;
+        }
+
+        const [year, month] = monthVal.split('-');
+        const daysInMonth = new Date(year, month, 0).getDate();
+        const today = new Date();
+        today.setHours(0,0,0,0);
+
+        const classStudents = [];
+        const seenStudents = new Set();
+        rawDashboardData.forEach(r => {
+            if (String(r.className).toLowerCase().trim() === cls.toLowerCase()) {
+                const key = getStudentUniqueKey(r);
+                if (!seenStudents.has(key)) {
+                    seenStudents.add(key);
+                    classStudents.push({
+                        name: r.name,
+                        rollNo: r.rollNo || '-',
+                        studentId: r.studentId || '-'
+                    });
+                }
+            }
+        });
+
+        classStudents.sort((a, b) => Number(a.rollNo) - Number(b.rollNo));
+
+        const thead = document.getElementById('registerTableHead');
+        const tbody = document.getElementById('registerTableBody');
+
+        if (classStudents.length === 0) {
+            thead.innerHTML = `
+                <tr>
+                    <th>Roll No</th>
+                    <th>Student ID</th>
+                    <th>Class</th>
+                    <th>Student Name</th>
+                    <th>No Data</th>
+                </tr>
+            `;
+            tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">No students found for this class.</td></tr>`;
+            return;
+        }
+
+        let headHtml = `
+            <tr>
+                <th class="align-middle">Roll No</th>
+                <th class="align-middle">Student ID</th>
+                <th class="align-middle">Class</th>
+                <th class="align-middle">Student Name</th>
+        `;
+
+        const dateStringList = [];
+        for (let day = 1; day <= daysInMonth; day++) {
+            const dayFormatted = String(day).padStart(2, '0');
+            const dateStr = `${dayFormatted}/${month}/${year}`;
+            dateStringList.push(dateStr);
+            headHtml += `<th class="align-middle" style="font-size: 11px; min-width: 75px;">${dateStr}</th>`;
+        }
+        headHtml += `<th class="align-middle bg-success text-white" style="min-width: 70px;">Total</th>`;
+        headHtml += `</tr>`;
+        thead.innerHTML = headHtml;
+
+        let bodyHtml = '';
+        let grandTotalPresent = 0;
+
+        classStudents.forEach(student => {
+            let studentMonthlyPresent = 0;
+
+            bodyHtml += `
+                <tr>
+                    <td><b>${student.rollNo}</b></td>
+                    <td>${student.studentId}</td>
+                    <td><span class="badge bg-success">${cls}</span></td>
+                    <td class="text-start"><b>${student.name}</b></td>
+            `;
+
+            dateStringList.forEach(dateStr => {
+                const parts = dateStr.split('/');
+                const dObj = new Date(parts[2], parts[1] - 1, parts[0]);
+                const isSunday = (dObj.getDay() === 0);
+
+                const record = rawDashboardData.find(r => {
+                    return String(r.className).toLowerCase().trim() === cls.toLowerCase() &&
+                           isSameStudentRecord(r, student) &&
+                           String(r.date).trim() === dateStr;
+                });
+
+                if (dObj > today) {
+                    bodyHtml += `<td class="text-muted">-</td>`;
+                } else if (isSunday) {
+                    bodyHtml += `<td><span class="status-off">Week Off</span></td>`;
+                } else if (record && String(record.status).toLowerCase() === 'present') {
+                    studentMonthlyPresent++;
+                    bodyHtml += `<td><span class="status-p">P</span></td>`;
+                } else {
+                    bodyHtml += `<td><span class="status-a">A</span></td>`;
+                }
+            });
+
+            grandTotalPresent += studentMonthlyPresent;
+            bodyHtml += `<td class="fw-bold text-success table-success">${studentMonthlyPresent}</td>`;
+            bodyHtml += `</tr>`;
+        });
+
+        bodyHtml += `
+            <tr class="table-secondary fw-bold">
+                <td colspan="4" class="text-end">Total Present:</td>
+        `;
+
+        dateStringList.forEach(dateStr => {
+            const parts = dateStr.split('/');
+            const dObj = new Date(parts[2], parts[1] - 1, parts[0]);
+            
+            if (dObj > today || dObj.getDay() === 0) {
+                bodyHtml += `<td>-</td>`;
+            } else {
+                let presentDayCount = 0;
+                classStudents.forEach(student => {
+                    const record = rawDashboardData.find(r => {
+                        return String(r.className).toLowerCase().trim() === cls.toLowerCase() &&
+                               isSameStudentRecord(r, student) &&
+                               String(r.date).trim() === dateStr;
+                    });
+                    if (record && String(record.status).toLowerCase() === 'present') {
+                        presentDayCount++;
+                    }
+                });
+                bodyHtml += `<td class="text-success">${presentDayCount}</td>`;
+            }
+        });
+
+        bodyHtml += `<td class="text-success bg-success text-white">${grandTotalPresent}</td>`;
+        bodyHtml += `</tr>`;
+        tbody.innerHTML = bodyHtml;
+    }
+</script>
+</body>
+</html>
