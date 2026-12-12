@@ -54,18 +54,38 @@
         border-radius: 4px; 
         font-size: 11px;
     }
-    .class-count-pill {
+    .overview-panel {
+        background: linear-gradient(135deg, #f8fdf9, #eef6f1);
         border: 1px solid #d1e7dd;
-        background: #f8fdf9;
-        border-radius: 10px;
-        padding: 10px 14px;
-        min-width: 110px;
-        text-align: center;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.04);
+        border-radius: 14px;
+        padding: 18px;
     }
-    .pie-wrapper {
-        max-width: 360px;
+    .donut-box {
+        position: relative;
+        width: 155px;
+        height: 155px;
         margin: 0 auto;
+    }
+    .donut-center-text {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        pointer-events: none;
+    }
+    .class-progress-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 14px;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+        height: 100%;
+    }
+    .class-progress-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 14px rgba(0,0,0,0.08);
     }
 </style>
 </head>
@@ -115,7 +135,7 @@
                     </div>
                 </div>
 
-                <!-- Stats Boxes -->
+                <!-- Top 3 Stats Boxes -->
                 <div class="row g-3 mb-4">
                     <div class="col-md-4">
                         <div class="stat-card" style="background: linear-gradient(135deg, #0d6efd, #0b5ed7);">
@@ -137,21 +157,51 @@
                     </div>
                 </div>
 
-                <!-- Class-wise Total Students (Above Pie Chart) -->
-                <div class="border rounded-3 p-3 mb-4 bg-light">
-                    <h6 class="fw-bold text-success mb-3"><i class="fa-solid fa-users me-2"></i>Total Students (Class-wise)</h6>
-                    <div id="classWiseTotalsContainer" class="d-flex flex-wrap gap-2">
-                        <span class="text-muted small">Loading class-wise totals...</span>
+                <!-- Modern Overview Ring + Present/Absent Breakdown -->
+                <div class="overview-panel mb-4">
+                    <div class="row align-items-center g-3">
+                        <div class="col-sm-4 text-center">
+                            <div class="donut-box">
+                                <canvas id="attendanceDonutChart"></canvas>
+                                <div class="donut-center-text">
+                                    <div id="donutPercentText" class="fw-bold fs-4 text-success">0%</div>
+                                    <div class="text-muted" style="font-size: 11px;">Present</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-8">
+                            <h6 id="overviewDateHeading" class="fw-bold text-success mb-2">
+                                <i class="fa-solid fa-calendar-check me-2"></i>Attendance Overview
+                            </h6>
+                            <p class="text-muted small mb-3">Class-wise student strength and selected date attendance rate:</p>
+                            <div class="row g-2 text-center">
+                                <div class="col-4">
+                                    <div class="p-2 rounded bg-white border">
+                                        <div class="small text-muted">Total</div>
+                                        <div id="ovTotalStudents" class="fw-bold fs-5 text-primary">0</div>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="p-2 rounded bg-white border">
+                                        <div class="small text-muted">Present</div>
+                                        <div id="ovPresentStudents" class="fw-bold fs-5 text-success">0</div>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="p-2 rounded bg-white border">
+                                        <div class="small text-muted">Absent</div>
+                                        <div id="ovAbsentStudents" class="fw-bold fs-5 text-danger">0</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Selected Date Attendance Pie Chart -->
-                <div class="border rounded-3 p-4 text-center bg-white">
-                    <h6 id="pieChartTitle" class="fw-bold text-success mb-3"><i class="fa-solid fa-chart-pie me-2"></i>Attendance Pie Chart</h6>
-                    <div class="pie-wrapper">
-                        <canvas id="attendancePieChart"></canvas>
-                    </div>
-                    <div id="pieChartSummaryText" class="mt-3 fw-bold text-secondary small"></div>
+                <!-- Class-wise Cards with Total Students & Live Attendance Progress -->
+                <h6 class="fw-bold text-success mb-3"><i class="fa-solid fa-layer-group me-2"></i>Class-wise Strength & Attendance</h6>
+                <div id="classCardsGrid" class="row g-3">
+                    <div class="col-12 text-center text-muted py-3">Loading class cards...</div>
                 </div>
             </div>
         </div>
@@ -320,7 +370,7 @@
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyQe-l4vSCnfD3R4RoLwC_HBBmAicM5Au5TXmacBYsaDVujxkeNlhii0UrKWDB6utfJ/exec";
     let rawDashboardData = [];
     let classListGlobal = [];
-    let attendancePieChartInstance = null;
+    let donutChartInstance = null;
 
     window.addEventListener('DOMContentLoaded', () => {
         const today = new Date();
@@ -386,7 +436,6 @@
         });
     }
 
-    // Helper: Same name wale students ko Roll No / Student ID se alag pehchanne ke liye
     function getStudentUniqueKey(r) {
         const clsPart = String(r.className || '').trim().toLowerCase();
         const namePart = String(r.name || '').trim().toLowerCase();
@@ -402,58 +451,36 @@
     }
 
     /* ---------------- 1. DASHBOARD LOGIC ---------------- */
-    function renderAttendancePieChart(presentCount, absentCount, dateLabel) {
-        const titleEl = document.getElementById('pieChartTitle');
-        const summaryEl = document.getElementById('pieChartSummaryText');
-        const ctx = document.getElementById('attendancePieChart').getContext('2d');
-
-        titleEl.innerHTML = `<i class="fa-solid fa-chart-pie me-2"></i>Attendance Pie Chart (${dateLabel || 'All Dates'})`;
-
-        if (attendancePieChartInstance) {
-            attendancePieChartInstance.destroy();
-        }
-
+    function renderOverviewDonut(presentCount, absentCount) {
         const total = presentCount + absentCount;
-        if (total === 0) {
-            summaryEl.innerText = 'No attendance data for selected filter.';
-            attendancePieChartInstance = new Chart(ctx, {
-                type: 'pie',
-                data: {
-                    labels: ['No Data'],
-                    datasets: [{
-                        data: [1],
-                        backgroundColor: ['#e9ecef'],
-                        borderColor: ['#ffffff'],
-                        borderWidth: 2
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    plugins: {
-                        legend: { position: 'bottom' }
-                    }
-                }
-            });
-            return;
+        const pct = total > 0 ? Math.round((presentCount / total) * 100) : 0;
+
+        document.getElementById('donutPercentText').innerText = `${pct}%`;
+        document.getElementById('ovTotalStudents').innerText = total;
+        document.getElementById('ovPresentStudents').innerText = presentCount;
+        document.getElementById('ovAbsentStudents').innerText = absentCount;
+
+        const ctx = document.getElementById('attendanceDonutChart').getContext('2d');
+        if (donutChartInstance) {
+            donutChartInstance.destroy();
         }
 
-        summaryEl.innerHTML = `Present: <span class="text-success">${presentCount}</span> | Absent: <span class="text-danger">${absentCount}</span> | Total: <span class="text-primary">${total}</span>`;
-
-        attendancePieChartInstance = new Chart(ctx, {
-            type: 'pie',
+        donutChartInstance = new Chart(ctx, {
+            type: 'doughnut',
             data: {
                 labels: ['Present', 'Absent'],
                 datasets: [{
-                    data: [presentCount, absentCount],
-                    backgroundColor: ['#198754', '#dc3545'],
-                    borderColor: ['#ffffff', '#ffffff'],
-                    borderWidth: 2
+                    data: total > 0 ? [presentCount, absentCount] : [0, 1],
+                    backgroundColor: total > 0 ? ['#198754', '#dc3545'] : ['#dee2e6', '#dee2e6'],
+                    borderWidth: 0
                 }]
             },
             options: {
+                cutout: '72%',
                 responsive: true,
+                maintainAspectRatio: true,
                 plugins: {
-                    legend: { position: 'bottom' }
+                    legend: { display: false }
                 }
             }
         });
@@ -470,51 +497,9 @@
             formattedDate = `${parts[2]}/${parts[1]}/${parts[0]}`;
         }
 
-        // 1. Class-wise Total Students (Pie Chart ke upar)
-        const classStudentSets = {};
-        classListGlobal.forEach(c => {
-            if (!cls || c.toLowerCase().trim() === cls) {
-                classStudentSets[c] = new Set();
-            }
-        });
+        document.getElementById('overviewDateHeading').innerHTML =
+            `<i class="fa-solid fa-calendar-check me-2"></i>Attendance Overview (${formattedDate || 'All Dates'})`;
 
-        rawDashboardData.forEach(r => {
-            const cName = String(r.className || 'Unknown').trim();
-            if (cls && cName.toLowerCase() !== cls) return;
-
-            const matchSearch = !search ||
-                String(r.name).toLowerCase().includes(search) ||
-                String(r.studentId).toLowerCase().includes(search) ||
-                String(r.rollNo).toLowerCase().includes(search);
-            if (!matchSearch) return;
-
-            if (!classStudentSets[cName]) {
-                classStudentSets[cName] = new Set();
-            }
-            classStudentSets[cName].add(getStudentUniqueKey(r));
-        });
-
-        const classContainer = document.getElementById('classWiseTotalsContainer');
-        const classKeys = Object.keys(classStudentSets);
-
-        if (classKeys.length === 0) {
-            classContainer.innerHTML = `<span class="text-muted small">No class data found.</span>`;
-        } else {
-            let classHtml = '';
-            classKeys.forEach(cName => {
-                const count = classStudentSets[cName].size;
-                classHtml += `
-                    <div class="class-count-pill">
-                        <div class="badge bg-success mb-1">${cName}</div>
-                        <div class="fw-bold fs-5 text-primary">${count}</div>
-                        <div class="text-muted" style="font-size: 11px;">Students</div>
-                    </div>
-                `;
-            });
-            classContainer.innerHTML = classHtml;
-        }
-
-        // 2. Selected Date Attendance Count & Pie Chart
         const filtered = rawDashboardData.filter(r => {
             const matchClass = !cls || String(r.className).toLowerCase().trim() === cls;
             const matchDate = !formattedDate || String(r.date).trim() === formattedDate;
@@ -528,53 +513,98 @@
 
         document.getElementById('dashTotalCount').innerText = filtered.length;
 
-        let presentCount = 0;
-        let absentCount = 0;
+        // Har class ke unique students + selected date present/absent nikalna
+        const classDataMap = {};
+        classListGlobal.forEach(c => {
+            if (!cls || c.toLowerCase().trim() === cls) {
+                classDataMap[c] = { students: new Map() };
+            }
+        });
 
-        if (formattedDate) {
-            const rosterStudents = [];
-            const seenRoster = new Set();
-            rawDashboardData.forEach(r => {
-                const matchClass = !cls || String(r.className).toLowerCase().trim() === cls;
-                const matchSearch = !search ||
-                    String(r.name).toLowerCase().includes(search) ||
-                    String(r.studentId).toLowerCase().includes(search) ||
-                    String(r.rollNo).toLowerCase().includes(search);
-                if (!matchClass || !matchSearch) return;
+        rawDashboardData.forEach(r => {
+            const cName = String(r.className || 'Unknown').trim();
+            if (cls && cName.toLowerCase() !== cls) return;
 
-                const key = getStudentUniqueKey(r);
-                if (!seenRoster.has(key)) {
-                    seenRoster.add(key);
-                    rosterStudents.push({
-                        name: r.name,
-                        rollNo: r.rollNo,
-                        className: r.className
-                    });
-                }
-            });
+            const matchSearch = !search ||
+                String(r.name).toLowerCase().includes(search) ||
+                String(r.studentId).toLowerCase().includes(search) ||
+                String(r.rollNo).toLowerCase().includes(search);
+            if (!matchSearch) return;
 
-            rosterStudents.forEach(st => {
-                const rec = rawDashboardData.find(r =>
-                    String(r.className || '').toLowerCase().trim() === String(st.className || '').toLowerCase().trim() &&
-                    isSameStudentRecord(r, st) &&
-                    String(r.date).trim() === formattedDate
-                );
-                if (rec && String(rec.status).toLowerCase() === 'absent') {
-                    absentCount++;
-                } else if (rec) {
-                    presentCount++;
-                } else {
-                    absentCount++;
-                }
-            });
+            if (!classDataMap[cName]) {
+                classDataMap[cName] = { students: new Map() };
+            }
+
+            const key = getStudentUniqueKey(r);
+            if (!classDataMap[cName].students.has(key)) {
+                classDataMap[cName].students.set(key, {
+                    name: r.name,
+                    rollNo: r.rollNo,
+                    className: cName
+                });
+            }
+        });
+
+        let totalPresentAll = 0;
+        let totalAbsentAll = 0;
+        let cardsHtml = '';
+
+        const classKeys = Object.keys(classDataMap);
+        classKeys.forEach(cName => {
+            const studentsList = Array.from(classDataMap[cName].students.values());
+            const totalInClass = studentsList.length;
+            let presentInClass = 0;
+
+            if (formattedDate) {
+                studentsList.forEach(st => {
+                    const rec = rawDashboardData.find(r =>
+                        String(r.className || '').toLowerCase().trim() === cName.toLowerCase() &&
+                        isSameStudentRecord(r, st) &&
+                        String(r.date).trim() === formattedDate
+                    );
+                    if (rec && String(rec.status).toLowerCase() === 'present') {
+                        presentInClass++;
+                    }
+                });
+            } else {
+                presentInClass = totalInClass;
+            }
+
+            const absentInClass = Math.max(0, totalInClass - presentInClass);
+            totalPresentAll += presentInClass;
+            totalAbsentAll += absentInClass;
+
+            const pct = totalInClass > 0 ? Math.round((presentInClass / totalInClass) * 100) : 0;
+            const barColor = pct >= 80 ? 'bg-success' : (pct >= 50 ? 'bg-warning' : 'bg-danger');
+
+            cardsHtml += `
+                <div class="col-6 col-md-4 col-lg-3">
+                    <div class="class-progress-card">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge bg-success fs-6">${cName}</span>
+                            <span class="small fw-bold text-primary">Total: ${totalInClass}</span>
+                        </div>
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="text-success fw-bold"><i class="fa-solid fa-user-check me-1"></i>${presentInClass} Present</span>
+                            <span class="text-danger fw-bold">${absentInClass} Absent</span>
+                        </div>
+                        <div class="progress" style="height: 8px; border-radius: 6px;">
+                            <div class="progress-bar ${barColor}" role="progressbar" style="width: ${pct}%;" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                        <div class="text-end mt-1 text-muted" style="font-size: 11px;">${pct}% Attendance</div>
+                    </div>
+                </div>
+            `;
+        });
+
+        renderOverviewDonut(totalPresentAll, totalAbsentAll);
+
+        const gridEl = document.getElementById('classCardsGrid');
+        if (classKeys.length === 0) {
+            gridEl.innerHTML = `<div class="col-12 text-center text-muted py-3">No class data found.</div>`;
         } else {
-            filtered.forEach(r => {
-                if (String(r.status).toLowerCase() === 'absent') absentCount++;
-                else presentCount++;
-            });
+            gridEl.innerHTML = cardsHtml;
         }
-
-        renderAttendancePieChart(presentCount, absentCount, formattedDate);
     }
 
     /* ---------------- 2. DAILY REPORT LOGIC ---------------- */
@@ -763,20 +793,20 @@
 
             let tr = document.createElement('tr');
 
-            if (d > today) { // Future Date
+            if (d > today) {
                 tr.innerHTML = `
                     <td>${dateStr}</td>
                     <td>${dayName}</td>
                     <td class="text-muted">-</td>
                 `;
-            } else if (d.getDay() === 0) { // Sunday / Week Off
+            } else if (d.getDay() === 0) {
                 totalDaysCount++;
                 tr.innerHTML = `
                     <td>${dateStr}</td>
                     <td>${dayName}</td>
                     <td><span class="status-off">Week Off</span></td>
                 `;
-            } else if (record) { // Present
+            } else if (record) {
                 totalDaysCount++;
                 presentCount++;
                 tr.innerHTML = `
@@ -784,7 +814,7 @@
                     <td>${dayName}</td>
                     <td><span class="status-p">Present</span></td>
                 `;
-            } else { // Past Date Absent
+            } else {
                 totalDaysCount++;
                 absentCount++;
                 tr.innerHTML = `
