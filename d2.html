@@ -12,6 +12,7 @@
     body {
         background-color: #f0f4f8;
         font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        transition: background-color 0.2s ease, color 0.2s ease;
     }
     .header-banner {
         background: linear-gradient(135deg, #0f5132, #198754);
@@ -19,6 +20,14 @@
         padding: 20px;
         border-radius: 0 0 15px 15px;
         box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        position: relative;
+    }
+    .header-actions {
+        position: absolute;
+        top: 14px;
+        right: 16px;
+        display: flex;
+        gap: 8px;
     }
     .nav-tabs .nav-link {
         color: #0f5132;
@@ -54,60 +63,111 @@
         border-radius: 4px; 
         font-size: 11px;
     }
-    .class-count-pill {
+    .overview-panel {
+        background: linear-gradient(135deg, #f8fdf9, #eef6f1);
         border: 1px solid #d1e7dd;
-        background: #f8fdf9;
-        border-radius: 10px;
-        padding: 10px 12px;
+        border-radius: 14px;
+        padding: 18px;
+    }
+    .donut-box {
+        position: relative;
+        width: 155px;
+        height: 155px;
+        margin: 0 auto;
+    }
+    .donut-center-text {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
         text-align: center;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.04);
+        pointer-events: none;
+    }
+    .class-progress-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 14px;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.04);
         height: 100%;
     }
-    .bar-chart-box {
-        position: relative;
-        min-height: 290px;
-        width: 100%;
+    .class-progress-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 14px rgba(0,0,0,0.08);
     }
-    .low-att-box {
-        background: #fff5f5;
-        border: 1px solid #f5c2c7;
-        border-radius: 10px;
+    .insight-box {
+        border-radius: 12px;
         padding: 14px 16px;
+        border: 1px solid #e2e8f0;
+        background: #ffffff;
+        height: 100%;
     }
-    @media print {
-        body {
-            background: #ffffff !important;
-        }
-        .header-banner {
-            border-radius: 0 !important;
-            box-shadow: none !important;
-            padding: 12px !important;
-        }
-        #attendanceTabs,
-        .no-print {
-            display: none !important;
-        }
-        .card-box {
-            box-shadow: none !important;
-            margin-top: 0 !important;
-            padding: 10px !important;
-        }
-        .tab-pane {
-            display: block !important;
-            opacity: 1 !important;
-        }
-        .tab-pane:not(.active) {
-            display: none !important;
-        }
-        .table-responsive {
-            overflow: visible !important;
-        }
+    .student-link {
+        cursor: pointer;
+        text-decoration: underline;
+        text-decoration-style: dotted;
+        text-underline-offset: 3px;
+    }
+
+    /* Dark Mode Styles */
+    body.dark-mode {
+        background-color: #121820;
+        color: #e6edf3;
+    }
+    body.dark-mode .card-box,
+    body.dark-mode .class-progress-card,
+    body.dark-mode .insight-box {
+        background-color: #1c2531;
+        color: #e6edf3;
+        border-color: #2d3a4b;
+    }
+    body.dark-mode .overview-panel {
+        background: linear-gradient(135deg, #182620, #1d2f27);
+        border-color: #2b4c3d;
+    }
+    body.dark-mode .overview-panel .bg-white,
+    body.dark-mode .insight-box .bg-light {
+        background-color: #243040 !important;
+        color: #e6edf3 !important;
+        border-color: #36465c !important;
+    }
+    body.dark-mode .form-control,
+    body.dark-mode .form-select {
+        background-color: #243040;
+        color: #e6edf3;
+        border-color: #36465c;
+    }
+    body.dark-mode .table {
+        color: #e6edf3;
+        --bs-table-bg: #1c2531;
+        --bs-table-striped-bg: #222d3b;
+        --bs-table-hover-bg: #293647;
+        border-color: #2d3a4b;
+    }
+    body.dark-mode .table-light {
+        --bs-table-bg: #263344;
+        --bs-table-color: #e6edf3;
+    }
+    body.dark-mode .text-muted {
+        color: #9fb0c3 !important;
+    }
+    body.dark-mode .nav-tabs .nav-link {
+        color: #7ee2b0;
     }
 </style>
 </head>
 <body>
 
 <div class="header-banner text-center mb-3">
+    <div class="header-actions">
+        <button type="button" class="btn btn-light btn-sm fw-bold" title="Refresh Data" onclick="fetchInitialData(true)">
+            <i class="fa-solid fa-rotate"></i>
+        </button>
+        <button type="button" class="btn btn-light btn-sm fw-bold" id="darkModeBtn" title="Toggle Dark Mode" onclick="toggleDarkMode()">
+            <i class="fa-solid fa-moon" id="darkModeIcon"></i>
+        </button>
+    </div>
     <h2><i class="fa-solid fa-graduation-cap me-2"></i>Barsoi Public School</h2>
     <p class="mb-0 opacity-75">Attendance Management & Tracking Portal</p>
 </div>
@@ -134,7 +194,7 @@
         <!-- 1. DASHBOARD SECTION -->
         <div class="tab-pane fade show active" id="dashboard-sec">
             <div class="card-box">
-                <div class="row g-3 align-items-end mb-3 no-print">
+                <div class="row g-3 align-items-end mb-3">
                     <div class="col-md-4">
                         <label class="form-label fw-bold text-success"><i class="fa-solid fa-layer-group me-1"></i> Class</label>
                         <select id="dashClassFilter" class="form-select" onchange="applyDashboardFilter()">
@@ -173,41 +233,71 @@
                     </div>
                 </div>
 
-                <!-- Class-wise Total Students (Above Stacked Bar Chart) -->
-                <div class="border rounded-3 p-3 mb-4 bg-light">
-                    <h6 class="fw-bold text-success mb-3"><i class="fa-solid fa-users me-2"></i>Total Students (Class-wise)</h6>
-                    <div id="classWiseTotalsGrid" class="row g-2">
-                        <div class="col-12 text-muted small">Loading class-wise totals...</div>
-                    </div>
-                </div>
-
-                <!-- Class-wise Stacked Bar Chart (Present vs Absent) -->
-                <div class="border rounded-3 p-4 mb-4 bg-white">
-                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-                        <h6 id="stackedBarTitle" class="fw-bold text-success mb-0">
-                            <i class="fa-solid fa-chart-column me-2"></i>Class-wise Attendance (Present vs Absent)
-                        </h6>
-                        <div class="d-flex align-items-center gap-2 flex-wrap">
-                            <div id="stackedBarSummaryText" class="small fw-bold text-secondary"></div>
-                            <button type="button" class="btn btn-outline-secondary btn-sm no-print" onclick="printCurrentSection()">
-                                <i class="fa-solid fa-print me-1"></i> Print
-                            </button>
+                <!-- Modern Overview Ring + Present/Absent Breakdown -->
+                <div class="overview-panel mb-4">
+                    <div class="row align-items-center g-3">
+                        <div class="col-sm-4 text-center">
+                            <div class="donut-box">
+                                <canvas id="attendanceDonutChart"></canvas>
+                                <div class="donut-center-text">
+                                    <div id="donutPercentText" class="fw-bold fs-4 text-success">0%</div>
+                                    <div class="text-muted" style="font-size: 11px;">Present</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-8">
+                            <h6 id="overviewDateHeading" class="fw-bold text-success mb-2">
+                                <i class="fa-solid fa-calendar-check me-2"></i>Attendance Overview
+                            </h6>
+                            <p class="text-muted small mb-3">Class-wise student strength and selected date attendance rate:</p>
+                            <div class="row g-2 text-center">
+                                <div class="col-4">
+                                    <div class="p-2 rounded bg-white border">
+                                        <div class="small text-muted">Total</div>
+                                        <div id="ovTotalStudents" class="fw-bold fs-5 text-primary">0</div>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="p-2 rounded bg-white border">
+                                        <div class="small text-muted">Present</div>
+                                        <div id="ovPresentStudents" class="fw-bold fs-5 text-success">0</div>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="p-2 rounded bg-white border">
+                                        <div class="small text-muted">Absent</div>
+                                        <div id="ovAbsentStudents" class="fw-bold fs-5 text-danger">0</div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <div class="bar-chart-box">
-                        <canvas id="classStackedBarChart"></canvas>
-                    </div>
                 </div>
 
-                <!-- Low Attendance (<75%) Alert Section -->
-                <div class="low-att-box">
-                    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-                        <h6 class="fw-bold text-danger mb-0">
-                            <i class="fa-solid fa-triangle-exclamation me-2"></i>Low Attendance Alert (&lt; 75%)
-                        </h6>
-                        <span id="dashLowAttMonthLabel" class="badge bg-danger"></span>
+                <!-- Class-wise Cards with Total Students & Live Attendance Progress -->
+                <h6 class="fw-bold text-success mb-3"><i class="fa-solid fa-layer-group me-2"></i>Class-wise Strength & Attendance</h6>
+                <div id="classCardsGrid" class="row g-3 mb-4">
+                    <div class="col-12 text-center text-muted py-3">Loading class cards...</div>
+                </div>
+
+                <!-- Consecutive Absentee Alert (3+ Days) & 100% Attendance Star Students -->
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="insight-box" style="border-left: 4px solid #dc3545;">
+                            <h6 class="fw-bold text-danger mb-2">
+                                <i class="fa-solid fa-user-xmark me-2"></i>Consecutive Absentee Alert (3+ Days)
+                            </h6>
+                            <div id="consecutiveAbsentList" class="small text-muted">Checking consecutive absentees...</div>
+                        </div>
                     </div>
-                    <div id="dashLowAttendanceList" class="small text-muted">Loading low attendance alert...</div>
+                    <div class="col-md-6">
+                        <div class="insight-box" style="border-left: 4px solid #ffc107;">
+                            <h6 class="fw-bold text-warning mb-2" style="color: #b45309 !important;">
+                                <i class="fa-solid fa-award me-2"></i>100% Attendance Star Students (Month)
+                            </h6>
+                            <div id="starStudentsList" class="small text-muted">Checking 100% attendance stars...</div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -217,16 +307,11 @@
             <div class="card-box">
                 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
                     <h5 class="fw-bold text-success mb-0"><i class="fa-solid fa-calendar-day me-2"></i>Daily Attendance Tracking</h5>
-                    <div class="d-flex gap-2 no-print">
-                        <button type="button" class="btn btn-outline-success btn-sm fw-bold" onclick="exportDailyReportCSV()">
-                            <i class="fa-solid fa-file-csv me-1"></i> Export CSV
-                        </button>
-                        <button type="button" class="btn btn-outline-secondary btn-sm fw-bold" onclick="printCurrentSection()">
-                            <i class="fa-solid fa-print me-1"></i> Print
-                        </button>
-                    </div>
+                    <button type="button" class="btn btn-success btn-sm fw-bold" onclick="copyDailyWhatsAppSummary()">
+                        <i class="fa-brands fa-whatsapp me-1"></i> Copy WhatsApp Summary
+                    </button>
                 </div>
-                <div class="row g-3 align-items-end mb-3 no-print">
+                <div class="row g-3 align-items-end mb-3">
                     <div class="col-md-4">
                         <label class="form-label fw-bold">Select Class</label>
                         <select id="dailyClassList" class="form-select">
@@ -256,7 +341,7 @@
                 </div>
 
                 <div class="table-responsive">
-                    <table class="table table-bordered table-hover align-middle" id="dailyReportTable">
+                    <table class="table table-bordered table-hover align-middle">
                         <thead class="table-light">
                             <tr>
                                 <th>Student Name</th>
@@ -277,18 +362,8 @@
         <!-- 3. MONTHLY REPORT SECTION -->
         <div class="tab-pane fade" id="monthly-sec">
             <div class="card-box">
-                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-                    <h5 class="fw-bold text-success mb-0"><i class="fa-solid fa-calendar-days me-2"></i>Monthly Attendance Report</h5>
-                    <div class="d-flex gap-2 no-print">
-                        <button type="button" class="btn btn-outline-success btn-sm fw-bold" onclick="exportMonthlyReportCSV()">
-                            <i class="fa-solid fa-file-csv me-1"></i> Export CSV
-                        </button>
-                        <button type="button" class="btn btn-outline-secondary btn-sm fw-bold" onclick="printCurrentSection()">
-                            <i class="fa-solid fa-print me-1"></i> Print
-                        </button>
-                    </div>
-                </div>
-                <div class="row g-3 align-items-end mb-3 no-print">
+                <h5 class="fw-bold text-success mb-3"><i class="fa-solid fa-calendar-days me-2"></i>Monthly Attendance Report</h5>
+                <div class="row g-3 align-items-end mb-3">
                     <div class="col-md-3">
                         <label class="form-label fw-bold">1. Select Class</label>
                         <select id="monthlyClassList" class="form-select" onchange="loadMonthlyStudents()">
@@ -312,37 +387,28 @@
 
                 <!-- Monthly Summary Boxes -->
                 <div class="row g-3 mb-4" id="monthlyStatsRow" style="display: none;">
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <div class="stat-card" style="background: linear-gradient(135deg, #0d6efd, #0b5ed7);">
                             <h6 class="text-uppercase mb-1 small opacity-75">Total Days</h6>
                             <h3 id="monthlyTotalDays" class="mb-0 fw-bold">0</h3>
                         </div>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <div class="stat-card" style="background: linear-gradient(135deg, #198754, #0f5132);">
                             <h6 class="text-uppercase mb-1 small opacity-75">Total Present</h6>
                             <h3 id="monthlyPresentCount" class="mb-0 fw-bold">0</h3>
                         </div>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <div class="stat-card" style="background: linear-gradient(135deg, #dc3545, #b02a37);">
                             <h6 class="text-uppercase mb-1 small opacity-75">Total Absent</h6>
                             <h3 id="monthlyAbsentCount" class="mb-0 fw-bold">0</h3>
                         </div>
                     </div>
-                    <div class="col-md-3">
-                        <div class="stat-card" style="background: linear-gradient(135deg, #0dcaf0, #0aa2c0); color: #000 !important;">
-                            <h6 class="text-uppercase mb-1 small opacity-75">Attendance %</h6>
-                            <h3 id="monthlyPercentageText" class="mb-0 fw-bold">0%</h3>
-                        </div>
-                    </div>
                 </div>
 
-                <!-- Monthly Low Attendance Alert (<75%) -->
-                <div id="monthlyLowAlertBox" class="low-att-box mb-3" style="display: none;"></div>
-
                 <div class="table-responsive">
-                    <table class="table table-bordered table-hover align-middle" id="monthlyReportTable">
+                    <table class="table table-bordered table-hover align-middle">
                         <thead class="table-light">
                             <tr>
                                 <th>Date</th>
@@ -361,18 +427,8 @@
         <!-- 4. ATTENDANCE REGISTER SECTION -->
         <div class="tab-pane fade" id="register-sec">
             <div class="card-box">
-                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-                    <h5 class="fw-bold text-success mb-0"><i class="fa-solid fa-book me-2"></i>Attendance Register</h5>
-                    <div class="d-flex gap-2 no-print">
-                        <button type="button" class="btn btn-outline-success btn-sm fw-bold" onclick="exportRegisterCSV()">
-                            <i class="fa-solid fa-file-csv me-1"></i> Export CSV
-                        </button>
-                        <button type="button" class="btn btn-outline-secondary btn-sm fw-bold" onclick="printCurrentSection()">
-                            <i class="fa-solid fa-print me-1"></i> Print
-                        </button>
-                    </div>
-                </div>
-                <div class="row g-3 align-items-end mb-3 no-print">
+                <h5 class="fw-bold text-success mb-3"><i class="fa-solid fa-book me-2"></i>Attendance Register</h5>
+                <div class="row g-3 align-items-end mb-3">
                     <div class="col-md-5">
                         <label class="form-label fw-bold">Select Class</label>
                         <select id="registerClassList" class="form-select">
@@ -389,7 +445,7 @@
                 </div>
 
                 <div class="table-responsive">
-                    <table class="table table-bordered table-striped table-hover align-middle text-center" style="font-size: 13px;" id="registerTable">
+                    <table class="table table-bordered table-striped table-hover align-middle text-center" style="font-size: 13px;">
                         <thead class="table-dark" id="registerTableHead">
                             <tr>
                                 <th class="align-middle">Roll No</th>
@@ -415,9 +471,17 @@
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyQe-l4vSCnfD3R4RoLwC_HBBmAicM5Au5TXmacBYsaDVujxkeNlhii0UrKWDB6utfJ/exec";
     let rawDashboardData = [];
     let classListGlobal = [];
-    let stackedBarChartInstance = null;
+    let donutChartInstance = null;
+    let lastDailyWhatsAppText = "";
 
     window.addEventListener('DOMContentLoaded', () => {
+        const savedTheme = localStorage.getItem('bps_dark_mode');
+        if (savedTheme === 'true') {
+            document.body.classList.add('dark-mode');
+            const icon = document.getElementById('darkModeIcon');
+            if (icon) icon.className = 'fa-solid fa-sun';
+        }
+
         const today = new Date();
         const yyyy = today.getFullYear();
         const mm = String(today.getMonth() + 1).padStart(2, '0');
@@ -428,12 +492,21 @@
         document.getElementById('monthlyPicker').value = `${yyyy}-${mm}`;
         document.getElementById('registerMonthPicker').value = `${yyyy}-${mm}`;
 
-        fetchInitialData();
+        fetchInitialData(false);
     });
 
-    function fetchInitialData() {
+    function toggleDarkMode() {
+        const isDark = document.body.classList.toggle('dark-mode');
+        localStorage.setItem('bps_dark_mode', String(isDark));
+        const icon = document.getElementById('darkModeIcon');
+        if (icon) {
+            icon.className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+        }
+    }
+
+    function fetchInitialData(isManualRefresh) {
         Swal.fire({
-            title: 'Loading Data...',
+            title: isManualRefresh ? 'Refreshing Data...' : 'Loading Data...',
             text: 'Please wait while fetching records from server.',
             allowOutsideClick: false,
             didOpen: () => Swal.showLoading()
@@ -453,6 +526,16 @@
                     document.getElementById('dashActiveClasses').innerText = classListGlobal.length;
 
                     applyDashboardFilter();
+                    if (isManualRefresh) {
+                        Swal.fire({
+                            toast: true,
+                            position: 'top-end',
+                            icon: 'success',
+                            title: 'Attendance data updated!',
+                            showConfirmButton: false,
+                            timer: 1800
+                        });
+                    }
                 } else {
                     Swal.fire('Error', 'No attendance records found!', 'error');
                 }
@@ -495,80 +578,118 @@
         return sameName && sameRoll;
     }
 
-    /* ---------------- PRINT & CSV EXPORT HELPERS ---------------- */
-    function printCurrentSection() {
-        window.print();
+    function parseDDMMYYYY(dateStr) {
+        if (!dateStr) return null;
+        const parts = String(dateStr).trim().split('/');
+        if (parts.length !== 3) return null;
+        const d = new Date(Number(parts[2]), Number(parts[1]) - 1, Number(parts[0]));
+        d.setHours(0, 0, 0, 0);
+        return isNaN(d.getTime()) ? null : d;
     }
 
-    function downloadCSVFile(filename, rows) {
-        const csvContent = rows.map(row =>
-            row.map(cell => {
-                const text = String(cell == null ? '' : cell).replace(/"/g, '""');
-                return `"${text}"`;
-            }).join(',')
-        ).join('\n');
-
-        const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.setAttribute('download', filename);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
+    function formatDateDDMMYYYY(dObj) {
+        const dd = String(dObj.getDate()).padStart(2, '0');
+        const mm = String(dObj.getMonth() + 1).padStart(2, '0');
+        const yyyy = dObj.getFullYear();
+        return `${dd}/${mm}/${yyyy}`;
     }
 
-    function exportTableToCSV(tableId, filename) {
-        const table = document.getElementById(tableId);
-        if (!table) return;
-        const rows = [];
-        table.querySelectorAll('tr').forEach(tr => {
-            const cells = Array.from(tr.querySelectorAll('th, td')).map(el => el.innerText.trim());
-            if (cells.length > 0) rows.push(cells);
+    /* ---------------- STUDENT QUICK PROFILE MODAL ---------------- */
+    function openStudentQuickProfile(name, rollNo, className) {
+        const studentObj = { name: name || '', rollNo: rollNo || '' };
+        const clsLower = String(className || '').trim().toLowerCase();
+
+        const studentRecs = rawDashboardData.filter(r => {
+            const matchCls = !clsLower || String(r.className || '').trim().toLowerCase() === clsLower;
+            return matchCls && isSameStudentRecord(r, studentObj);
         });
-        if (rows.length <= 1) {
-            Swal.fire('Info', 'Please generate a report first before exporting.', 'info');
-            return;
-        }
-        downloadCSVFile(filename, rows);
-    }
 
-    function exportDailyReportCSV() {
-        const cls = document.getElementById('dailyClassList').value.trim() || 'All';
-        const dt = document.getElementById('dailyDatePicker').value || 'Report';
-        exportTableToCSV('dailyReportTable', `Daily_Attendance_${cls}_${dt}.csv`);
-    }
+        let presentCount = 0;
+        let absentCount = 0;
+        const statusByDate = new Map();
 
-    function exportMonthlyReportCSV() {
-        const cls = document.getElementById('monthlyClassList').value.trim() || 'Class';
-        const mo = document.getElementById('monthlyPicker').value || 'Month';
-        exportTableToCSV('monthlyReportTable', `Monthly_Attendance_${cls}_${mo}.csv`);
-    }
+        studentRecs.forEach(r => {
+            const dStr = String(r.date || '').trim();
+            const isP = String(r.status || '').trim().toLowerCase() === 'present';
+            statusByDate.set(dStr, isP ? 'Present' : 'Absent');
+            if (isP) presentCount++;
+            else absentCount++;
+        });
 
-    function exportRegisterCSV() {
-        const cls = document.getElementById('registerClassList').value.trim() || 'Class';
-        const mo = document.getElementById('registerMonthPicker').value || 'Month';
-        exportTableToCSV('registerTable', `Attendance_Register_${cls}_${mo}.csv`);
-    }
+        const totalMarked = presentCount + absentCount;
+        const pct = totalMarked > 0 ? Math.round((presentCount / totalMarked) * 100) : 0;
 
-    /* ---------------- LOW ATTENDANCE (<75%) HELPER ---------------- */
-    function computeLowAttendanceStudents(clsFilter, yearStr, monthStr, searchFilter) {
-        const daysInMonth = new Date(Number(yearStr), Number(monthStr), 0).getDate();
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-
-        const validDateStrings = [];
-        for (let d = 1; d <= daysInMonth; d++) {
-            const dtObj = new Date(Number(yearStr), Number(monthStr) - 1, d);
-            if (dtObj <= today && dtObj.getDay() !== 0) {
-                const dd = String(d).padStart(2, '0');
-                validDateStrings.push(`${dd}/${monthStr}/${yearStr}`);
+        // Last 7 days (excluding Sunday)
+        const last7Items = [];
+        const cursor = new Date();
+        cursor.setHours(0, 0, 0, 0);
+        let guard = 0;
+        while (last7Items.length < 7 && guard < 30) {
+            guard++;
+            if (cursor.getDay() !== 0) {
+                const dStr = formatDateDDMMYYYY(cursor);
+                const st = statusByDate.get(dStr) || 'Absent';
+                const badgeClass = st === 'Present' ? 'bg-success' : 'bg-danger';
+                last7Items.push(`<span class="badge ${badgeClass} me-1 mb-1">${dStr}: ${st}</span>`);
             }
+            cursor.setDate(cursor.getDate() - 1);
         }
 
-        if (validDateStrings.length === 0) return [];
+        Swal.fire({
+            title: `<i class="fa-solid fa-user-graduate text-success me-2"></i>${name}`,
+            html: `
+                <div class="text-start small">
+                    <div class="mb-2"><b>Class:</b> ${className || '-'} &nbsp;|&nbsp; <b>Roll No:</b> ${rollNo || '-'}</div>
+                    <div class="row g-2 text-center mb-3">
+                        <div class="col-4">
+                            <div class="p-2 border rounded bg-light text-dark">
+                                <div class="text-muted">Present</div>
+                                <div class="fw-bold text-success fs-6">${presentCount}</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-2 border rounded bg-light text-dark">
+                                <div class="text-muted">Absent</div>
+                                <div class="fw-bold text-danger fs-6">${absentCount}</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-2 border rounded bg-light text-dark">
+                                <div class="text-muted">Overall %</div>
+                                <div class="fw-bold text-primary fs-6">${pct}%</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="fw-bold mb-1">Last 7 Working Days:</div>
+                    <div>${last7Items.join('')}</div>
+                </div>
+            `,
+            confirmButtonColor: '#198754'
+        });
+    }
 
+    function escapeAttr(val) {
+        return String(val || '').replace(/'/g, "&#39;").replace(/"/g, "&quot;");
+    }
+
+    /* ---------------- CONSECUTIVE ABSENTEE & 100% STAR STUDENTS ---------------- */
+    function updateDashboardInsights(clsFilter, dateRaw, searchFilter) {
+        const consecEl = document.getElementById('consecutiveAbsentList');
+        const starEl = document.getElementById('starStudentsList');
+
+        let refDate = new Date();
+        refDate.setHours(0, 0, 0, 0);
+        if (dateRaw && dateRaw.includes('-')) {
+            const p = dateRaw.split('-');
+            const parsed = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+            parsed.setHours(0, 0, 0, 0);
+            if (!isNaN(parsed.getTime())) refDate = parsed;
+        }
+
+        const yearStr = String(refDate.getFullYear());
+        const monthStr = String(refDate.getMonth() + 1).padStart(2, '0');
+
+        // Collect unique students matching class/search
         const studentMap = new Map();
         rawDashboardData.forEach(r => {
             const cName = String(r.className || '').trim();
@@ -589,123 +710,132 @@
             }
         });
 
-        const lowList = [];
+        // Build working dates list up to refDate (last 20 working days for consecutive check)
+        const workingDatesUpToRef = [];
+        const probe = new Date(refDate);
+        let guard = 0;
+        while (workingDatesUpToRef.length < 20 && guard < 45) {
+            guard++;
+            if (probe.getDay() !== 0) {
+                workingDatesUpToRef.push(formatDateDDMMYYYY(probe));
+            }
+            probe.setDate(probe.getDate() - 1);
+        }
+        workingDatesUpToRef.reverse(); // oldest to newest
+
+        // Working dates in selected month up to refDate for 100% star check
+        const daysInMonth = new Date(Number(yearStr), Number(monthStr), 0).getDate();
+        const monthWorkingDates = [];
+        for (let d = 1; d <= daysInMonth; d++) {
+            const dt = new Date(Number(yearStr), Number(monthStr) - 1, d);
+            dt.setHours(0, 0, 0, 0);
+            if (dt <= refDate && dt.getDay() !== 0) {
+                monthWorkingDates.push(formatDateDDMMYYYY(dt));
+            }
+        }
+
+        const consecutiveAlerts = [];
+        const starStudents = [];
+
         studentMap.forEach(st => {
-            let presentDays = 0;
-            validDateStrings.forEach(dateStr => {
-                const rec = rawDashboardData.find(r =>
-                    String(r.className || '').toLowerCase().trim() === String(st.className || '').toLowerCase().trim() &&
-                    isSameStudentRecord(r, st) &&
-                    String(r.date).trim() === dateStr
-                );
-                if (rec && String(rec.status).toLowerCase() === 'present') {
-                    presentDays++;
+            const stRecs = rawDashboardData.filter(r =>
+                String(r.className || '').trim().toLowerCase() === String(st.className || '').trim().toLowerCase() &&
+                isSameStudentRecord(r, st)
+            );
+            const stStatusMap = new Map();
+            stRecs.forEach(r => {
+                stStatusMap.set(String(r.date || '').trim(), String(r.status || '').trim().toLowerCase());
+            });
+
+            // Consecutive absent streak ending at or near refDate
+            let maxStreak = 0;
+            let currentStreak = 0;
+            workingDatesUpToRef.forEach(dStr => {
+                const isPresent = stStatusMap.get(dStr) === 'present';
+                if (!isPresent) {
+                    currentStreak++;
+                    if (currentStreak > maxStreak) maxStreak = currentStreak;
+                } else {
+                    currentStreak = 0;
                 }
             });
-            const pct = Math.round((presentDays / validDateStrings.length) * 100);
-            if (pct < 75) {
-                lowList.push({
+
+            if (currentStreak >= 3 || maxStreak >= 3) {
+                const daysCount = Math.max(currentStreak, maxStreak);
+                consecutiveAlerts.push({
                     name: st.name,
                     rollNo: st.rollNo,
                     className: st.className,
-                    presentDays,
-                    totalDays: validDateStrings.length,
-                    pct
+                    daysCount
                 });
+            }
+
+            if (monthWorkingDates.length > 0) {
+                const allPresentInMonth = monthWorkingDates.every(dStr => stStatusMap.get(dStr) === 'present');
+                if (allPresentInMonth) {
+                    starStudents.push({
+                        name: st.name,
+                        rollNo: st.rollNo,
+                        className: st.className,
+                        daysCount: monthWorkingDates.length
+                    });
+                }
             }
         });
 
-        lowList.sort((a, b) => a.pct - b.pct);
-        return lowList;
-    }
-
-    function updateDashboardLowAttendanceAlert(clsFilter, dateRaw, searchFilter) {
-        const listEl = document.getElementById('dashLowAttendanceList');
-        const badgeEl = document.getElementById('dashLowAttMonthLabel');
-
-        let yearStr, monthStr;
-        if (dateRaw && dateRaw.includes('-')) {
-            const parts = dateRaw.split('-');
-            yearStr = parts[0];
-            monthStr = parts[1];
+        if (consecutiveAlerts.length === 0) {
+            consecEl.innerHTML = `<span class="text-success fw-bold"><i class="fa-solid fa-circle-check me-1"></i>No student has 3+ consecutive absent days.</span>`;
         } else {
-            const now = new Date();
-            yearStr = String(now.getFullYear());
-            monthStr = String(now.getMonth() + 1).padStart(2, '0');
+            consecutiveAlerts.sort((a, b) => b.daysCount - a.daysCount);
+            consecEl.innerHTML = consecutiveAlerts.map(item =>
+                `<span class="badge bg-light text-dark border border-danger me-1 mb-1 px-2 py-1 student-link" onclick="openStudentQuickProfile('${escapeAttr(item.name)}', '${escapeAttr(item.rollNo)}', '${escapeAttr(item.className)}')">
+                    <b>${item.name}</b> (${item.className}, Roll ${item.rollNo}) — <span class="text-danger fw-bold">${item.daysCount}d Absent</span>
+                </span>`
+            ).join('');
         }
 
-        badgeEl.innerText = `Month: ${monthStr}/${yearStr}`;
-        const lowStudents = computeLowAttendanceStudents(clsFilter, yearStr, monthStr, searchFilter);
-
-        if (lowStudents.length === 0) {
-            listEl.innerHTML = `<span class="text-success fw-bold"><i class="fa-solid fa-circle-check me-1"></i>No students below 75% attendance for this selection.</span>`;
-            return;
+        if (starStudents.length === 0) {
+            starEl.innerHTML = `<span class="text-muted">No 100% attendance star students for ${monthStr}/${yearStr} yet.</span>`;
+        } else {
+            starEl.innerHTML = starStudents.map(item =>
+                `<span class="badge bg-light text-dark border border-warning me-1 mb-1 px-2 py-1 student-link" onclick="openStudentQuickProfile('${escapeAttr(item.name)}', '${escapeAttr(item.rollNo)}', '${escapeAttr(item.className)}')">
+                    <i class="fa-solid fa-star text-warning me-1"></i><b>${item.name}</b> (${item.className}, Roll ${item.rollNo}) — <span class="text-success fw-bold">${item.daysCount}/${item.daysCount}d</span>
+                </span>`
+            ).join('');
         }
-
-        const chips = lowStudents.map(item =>
-            `<span class="badge bg-light text-dark border border-danger me-1 mb-1 px-2 py-1">
-                <b>${item.name}</b> (${item.className}, Roll ${item.rollNo}) — <span class="text-danger fw-bold">${item.pct}%</span> (${item.presentDays}/${item.totalDays})
-            </span>`
-        ).join('');
-
-        listEl.innerHTML = `<div class="mb-1 text-danger fw-bold">${lowStudents.length} student(s) below 75%:</div><div>${chips}</div>`;
     }
 
     /* ---------------- 1. DASHBOARD LOGIC ---------------- */
-    function renderClassStackedBarChart(labels, presentArr, absentArr, dateLabel) {
-        const titleEl = document.getElementById('stackedBarTitle');
-        const summaryEl = document.getElementById('stackedBarSummaryText');
-        const ctx = document.getElementById('classStackedBarChart').getContext('2d');
+    function renderOverviewDonut(presentCount, absentCount) {
+        const total = presentCount + absentCount;
+        const pct = total > 0 ? Math.round((presentCount / total) * 100) : 0;
 
-        titleEl.innerHTML = `<i class="fa-solid fa-chart-column me-2"></i>Class-wise Attendance (${dateLabel || 'All Dates'})`;
+        document.getElementById('donutPercentText').innerText = `${pct}%`;
+        document.getElementById('ovTotalStudents').innerText = total;
+        document.getElementById('ovPresentStudents').innerText = presentCount;
+        document.getElementById('ovAbsentStudents').innerText = absentCount;
 
-        const sumPresent = presentArr.reduce((a, b) => a + b, 0);
-        const sumAbsent = absentArr.reduce((a, b) => a + b, 0);
-        summaryEl.innerHTML = `Present: <span class="text-success">${sumPresent}</span> | Absent: <span class="text-danger">${sumAbsent}</span>`;
-
-        if (stackedBarChartInstance) {
-            stackedBarChartInstance.destroy();
+        const ctx = document.getElementById('attendanceDonutChart').getContext('2d');
+        if (donutChartInstance) {
+            donutChartInstance.destroy();
         }
 
-        stackedBarChartInstance = new Chart(ctx, {
-            type: 'bar',
+        donutChartInstance = new Chart(ctx, {
+            type: 'doughnut',
             data: {
-                labels: labels.length ? labels : ['No Data'],
-                datasets: [
-                    {
-                        label: 'Present',
-                        data: labels.length ? presentArr : [0],
-                        backgroundColor: '#198754',
-                        borderRadius: 4
-                    },
-                    {
-                        label: 'Absent',
-                        data: labels.length ? absentArr : [0],
-                        backgroundColor: '#dc3545',
-                        borderRadius: 4
-                    }
-                ]
+                labels: ['Present', 'Absent'],
+                datasets: [{
+                    data: total > 0 ? [presentCount, absentCount] : [0, 1],
+                    backgroundColor: total > 0 ? ['#198754', '#dc3545'] : ['#dee2e6', '#dee2e6'],
+                    borderWidth: 0
+                }]
             },
             options: {
+                cutout: '72%',
                 responsive: true,
-                maintainAspectRatio: false,
-                interaction: {
-                    mode: 'index',
-                    intersect: false
-                },
-                scales: {
-                    x: {
-                        stacked: true,
-                        grid: { display: false }
-                    },
-                    y: {
-                        stacked: true,
-                        beginAtZero: true,
-                        ticks: { precision: 0 }
-                    }
-                },
+                maintainAspectRatio: true,
                 plugins: {
-                    legend: { position: 'bottom' }
+                    legend: { display: false }
                 }
             }
         });
@@ -721,6 +851,9 @@
             const parts = dateRaw.split('-');
             formattedDate = `${parts[2]}/${parts[1]}/${parts[0]}`;
         }
+
+        document.getElementById('overviewDateHeading').innerHTML =
+            `<i class="fa-solid fa-calendar-check me-2"></i>Attendance Overview (${formattedDate || 'All Dates'})`;
 
         const filtered = rawDashboardData.filter(r => {
             const matchClass = !cls || String(r.className).toLowerCase().trim() === cls;
@@ -766,12 +899,11 @@
             }
         });
 
-        const classKeys = Object.keys(classDataMap);
-        const barLabels = [];
-        const presentSeries = [];
-        const absentSeries = [];
+        let totalPresentAll = 0;
+        let totalAbsentAll = 0;
         let cardsHtml = '';
 
+        const classKeys = Object.keys(classDataMap);
         classKeys.forEach(cName => {
             const studentsList = Array.from(classDataMap[cName].students.values());
             const totalInClass = studentsList.length;
@@ -793,34 +925,85 @@
             }
 
             const absentInClass = Math.max(0, totalInClass - presentInClass);
+            totalPresentAll += presentInClass;
+            totalAbsentAll += absentInClass;
 
-            barLabels.push(cName);
-            presentSeries.push(presentInClass);
-            absentSeries.push(absentInClass);
+            const pct = totalInClass > 0 ? Math.round((presentInClass / totalInClass) * 100) : 0;
+            const barColor = pct >= 80 ? 'bg-success' : (pct >= 50 ? 'bg-warning' : 'bg-danger');
 
             cardsHtml += `
-                <div class="col-4 col-sm-3 col-md-2">
-                    <div class="class-count-pill">
-                        <div class="badge bg-success mb-1">${cName}</div>
-                        <div class="fw-bold fs-5 text-primary">${totalInClass}</div>
-                        <div class="text-muted" style="font-size: 11px;">Students</div>
+                <div class="col-6 col-md-4 col-lg-3">
+                    <div class="class-progress-card">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge bg-success fs-6">${cName}</span>
+                            <span class="small fw-bold text-primary">Total: ${totalInClass}</span>
+                        </div>
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="text-success fw-bold"><i class="fa-solid fa-user-check me-1"></i>${presentInClass} Present</span>
+                            <span class="text-danger fw-bold">${absentInClass} Absent</span>
+                        </div>
+                        <div class="progress" style="height: 8px; border-radius: 6px;">
+                            <div class="progress-bar ${barColor}" role="progressbar" style="width: ${pct}%;" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                        <div class="text-end mt-1 text-muted" style="font-size: 11px;">${pct}% Attendance</div>
                     </div>
                 </div>
             `;
         });
 
-        const gridEl = document.getElementById('classWiseTotalsGrid');
+        renderOverviewDonut(totalPresentAll, totalAbsentAll);
+
+        const gridEl = document.getElementById('classCardsGrid');
         if (classKeys.length === 0) {
-            gridEl.innerHTML = `<div class="col-12 text-muted small">No class data found.</div>`;
+            gridEl.innerHTML = `<div class="col-12 text-center text-muted py-3">No class data found.</div>`;
         } else {
             gridEl.innerHTML = cardsHtml;
         }
 
-        renderClassStackedBarChart(barLabels, presentSeries, absentSeries, formattedDate);
-        updateDashboardLowAttendanceAlert(cls, dateRaw, search);
+        updateDashboardInsights(cls, dateRaw, search);
     }
 
     /* ---------------- 2. DAILY REPORT LOGIC ---------------- */
+    function copyDailyWhatsAppSummary() {
+        if (!lastDailyWhatsAppText) {
+            Swal.fire('Info', 'Please generate a Daily Report first.', 'info');
+            return;
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(lastDailyWhatsAppText).then(() => {
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: 'WhatsApp summary copied!',
+                    showConfirmButton: false,
+                    timer: 1800
+                });
+            }).catch(() => {
+                fallbackCopyText(lastDailyWhatsAppText);
+            });
+        } else {
+            fallbackCopyText(lastDailyWhatsAppText);
+        }
+    }
+
+    function fallbackCopyText(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: 'WhatsApp summary copied!',
+            showConfirmButton: false,
+            timer: 1800
+        });
+    }
+
     function generateDailyReport() {
         const cls = document.getElementById('dailyClassList').value.trim();
         const dateRaw = document.getElementById('dailyDatePicker').value;
@@ -869,11 +1052,13 @@
             document.getElementById('dailyPresentCount').innerText = 0;
             document.getElementById('dailyAbsentCount').innerText = 0;
             tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">No students found for selected class.</td></tr>`;
+            lastDailyWhatsAppText = "";
             return;
         }
 
         let presentCount = 0;
         let absentCount = 0;
+        const absentNames = [];
         let html = '';
 
         classStudents.forEach(student => {
@@ -883,10 +1068,15 @@
                        String(r.date).trim() === formattedDate;
             });
 
+            const safeNameAttr = escapeAttr(student.name);
+            const safeRollAttr = escapeAttr(student.rollNo);
+            const safeClsAttr = escapeAttr(student.className);
+            const nameCell = `<b class="student-link" onclick="openStudentQuickProfile('${safeNameAttr}', '${safeRollAttr}', '${safeClsAttr}')">${student.name}</b>`;
+
             if (isSunday) {
                 html += `
                     <tr>
-                        <td><b>${student.name}</b></td>
+                        <td>${nameCell}</td>
                         <td>${student.rollNo}</td>
                         <td>${student.className}</td>
                         <td><span class="status-off">Week Off</span></td>
@@ -897,7 +1087,7 @@
                 presentCount++;
                 html += `
                     <tr>
-                        <td><b>${student.name}</b></td>
+                        <td>${nameCell}</td>
                         <td>${student.rollNo}</td>
                         <td>${student.className}</td>
                         <td><span class="status-p">Present</span></td>
@@ -906,9 +1096,10 @@
                 `;
             } else {
                 absentCount++;
+                absentNames.push(`${student.name} (Roll ${student.rollNo})`);
                 html += `
                     <tr>
-                        <td><b>${student.name}</b></td>
+                        <td>${nameCell}</td>
                         <td>${student.rollNo}</td>
                         <td>${student.className}</td>
                         <td><span class="status-a">Absent</span></td>
@@ -921,6 +1112,16 @@
         document.getElementById('dailyPresentCount').innerText = presentCount;
         document.getElementById('dailyAbsentCount').innerText = absentCount;
         tbody.innerHTML = html;
+
+        const absentBlock = absentNames.length > 0
+            ? absentNames.map((item, idx) => `${idx + 1}. ${item}`).join('\n')
+            : (isSunday ? 'Week Off (Sunday)' : 'None');
+
+        lastDailyWhatsAppText =
+            `*Barsoi Public School - Attendance Summary*\n` +
+            `Class: *${cls}* | Date: *${formattedDate}*\n` +
+            `Total: ${classStudents.length} | Present: ${presentCount} | Absent: ${absentCount}\n` +
+            `Absent List:\n${absentBlock}`;
     }
 
     /* ---------------- 3. MONTHLY REPORT LOGIC ---------------- */
@@ -1039,29 +1240,10 @@
             tbody.appendChild(tr);
         }
 
-        const pct = totalDaysCount > 0 ? Math.round((presentCount / totalDaysCount) * 100) : 0;
-
         document.getElementById('monthlyStatsRow').style.display = 'flex';
         document.getElementById('monthlyTotalDays').innerText = totalDaysCount;
         document.getElementById('monthlyPresentCount').innerText = presentCount;
         document.getElementById('monthlyAbsentCount').innerText = absentCount;
-        document.getElementById('monthlyPercentageText').innerText = `${pct}%`;
-
-        const monthlyAlertEl = document.getElementById('monthlyLowAlertBox');
-        monthlyAlertEl.style.display = 'block';
-        if (pct < 75) {
-            monthlyAlertEl.innerHTML = `
-                <div class="text-danger fw-bold">
-                    <i class="fa-solid fa-triangle-exclamation me-2"></i>Low Attendance Alert: ${selectedStudent.name} has ${pct}% attendance (${presentCount}/${totalDaysCount} days), which is below 75%.
-                </div>
-            `;
-        } else {
-            monthlyAlertEl.innerHTML = `
-                <div class="text-success fw-bold">
-                    <i class="fa-solid fa-circle-check me-2"></i>Good Attendance: ${selectedStudent.name} has ${pct}% attendance (${presentCount}/${totalDaysCount} days), which is 75% or above.
-                </div>
-            `;
-        }
     }
 
     /* ---------------- 4. ATTENDANCE REGISTER LOGIC ---------------- */
@@ -1143,12 +1325,16 @@
         classStudents.forEach(student => {
             let studentMonthlyPresent = 0;
 
+            const safeNameAttr = escapeAttr(student.name);
+            const safeRollAttr = escapeAttr(student.rollNo);
+            const safeClsAttr = escapeAttr(cls);
+
             bodyHtml += `
                 <tr>
                     <td><b>${student.rollNo}</b></td>
                     <td>${student.studentId}</td>
                     <td><span class="badge bg-success">${cls}</span></td>
-                    <td class="text-start"><b>${student.name}</b></td>
+                    <td class="text-start"><b class="student-link" onclick="openStudentQuickProfile('${safeNameAttr}', '${safeRollAttr}', '${safeClsAttr}')">${student.name}</b></td>
             `;
 
             dateStringList.forEach(dateStr => {
